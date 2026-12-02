@@ -89,15 +89,11 @@ const VERTEX_SHADER = /* glsl */ `
     // Tactile impulse shockwave when switching presets or spaces
     float shock = sin(distCenter * 14.0 - (1.0 - uPulse) * 10.0) * 0.45 * uPulse;
 
-    // Interactive mouse acoustic wake & magnetic lift
-    vec2 mouseUV = uMouse * 0.5 + 0.5;
-    float dMouse = length((uv - mouseUV) * vec2(1.8, 1.0));
-    float mouseLift = exp(-dMouse * dMouse * 10.0) * (0.38 + uMouseVel * 0.55);
-    float mouseRipple = sin(dMouse * 22.0 - uTime * 4.5) * exp(-dMouse * 4.2) * (0.12 + uMouseVel * 0.22);
-    vMouseGlow = exp(-dMouse * dMouse * 14.0) * (0.35 + uMouseVel * 0.85);
+    // Interactive mouse disabled on wave so background stays calm and readable
+    vMouseGlow = 0.0;
 
     float yEnvelope = exp(-pow(pos.y * 0.40, 2.0));
-    float elevation = (eqGain * 0.30 + wave1 + wave2) * yEnvelope + (ripple + shock + mouseLift + mouseRipple) * yEnvelope;
+    float elevation = (eqGain * 0.30 + wave1 + wave2) * yEnvelope + (ripple + shock) * yEnvelope;
 
     pos.z += elevation;
     vElevation = elevation;

@@ -32,9 +32,20 @@ export default function App() {
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
       setScrollProgress(window.scrollY / maxScroll)
     }
+    const onPointerMove = (e: PointerEvent) => {
+      const target = (e.target as HTMLElement | null)?.closest('.panel') as HTMLElement | null
+      if (!target) return
+      const rect = target.getBoundingClientRect()
+      target.style.setProperty('--mx', `${e.clientX - rect.left}px`)
+      target.style.setProperty('--my', `${e.clientY - rect.top}px`)
+    }
     window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
     onScroll()
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('pointermove', onPointerMove)
+    }
   }, [])
 
   return (

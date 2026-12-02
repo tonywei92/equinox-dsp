@@ -258,6 +258,24 @@ h2 {
   overflow: hidden;
 }
 
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(242, 240, 235, 0.065),
+    transparent 65%
+  );
+}
+
+.panel:hover::before {
+  opacity: 1;
+}
+
 .panel-left {
   max-width: 680px;
   border-left: 2px solid rgba(45, 212, 191, 0.55);
