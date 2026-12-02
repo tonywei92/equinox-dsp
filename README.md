@@ -57,6 +57,14 @@
 
 Looking to build from source, explore the real-time DSP architecture, or contribute? See **[DEVELOPMENT.md](DEVELOPMENT.md)**.
 
+## Support Equinox
+
+<p align="center">
+  <a href="https://ko-fi.com/tonysong" target="_blank">
+    <img src="Resources/kofi-banner.svg" alt="Support Equinox on Ko-fi" width="560" />
+  </a>
+</p>
+
 ## License
 
 Equinox is open source under the **GNU General Public License v3.0 (GPL-3.0)**—see [LICENSE](LICENSE).
