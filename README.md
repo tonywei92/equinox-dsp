@@ -61,7 +61,7 @@ Looking to build from source, explore the real-time DSP architecture, or contrib
 
 <p align="center">
   <a href="https://ko-fi.com/tonysong" target="_blank">
-    <img src="Resources/kofi-banner.svg" alt="Support Equinox on Ko-fi" width="620" />
+    <img src="Resources/kofi-banner.svg?v=2" alt="Support Equinox on Ko-fi" width="620" />
   </a>
 </p>
 
