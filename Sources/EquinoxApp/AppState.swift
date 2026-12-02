@@ -94,6 +94,20 @@ public final class AppState: ObservableObject {
         }
     }
 
+    public func openSystemAudioPermissionSettings() {
+        // Deep-link directly to macOS System Settings -> Privacy & Security -> Screen & System Audio Recording
+        let urls = [
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture",
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+            "x-apple.systempreferences:com.apple.preference.security"
+        ]
+        for raw in urls {
+            if let url = URL(string: raw), NSWorkspace.shared.open(url) {
+                return
+            }
+        }
+    }
+
     public func loadImpulseResponse(url: URL) throws {
         let file = try AVAudioFile(forReading: url)
         let format = AVAudioFormat(standardFormatWithSampleRate: file.processingFormat.sampleRate, channels: 2)!

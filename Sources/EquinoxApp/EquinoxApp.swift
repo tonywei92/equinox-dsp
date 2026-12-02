@@ -51,6 +51,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func togglePopover(_ sender: AnyObject?) {
+        if let win = mainWindow, win.isVisible {
+            closePopover()
+            if win.isMiniaturized {
+                win.deminiaturize(nil)
+            }
+            win.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+
         guard let button = statusItem?.button, let pop = popover else { return }
         if pop.isShown || isClosingPopover {
             closePopover()

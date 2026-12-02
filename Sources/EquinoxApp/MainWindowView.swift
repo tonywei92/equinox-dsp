@@ -73,21 +73,59 @@ struct MainWindowView: View {
             .navigationSplitViewColumnWidth(min: 195, ideal: 215, max: 240)
         } detail: {
             let currentTab = MainTab(rawValue: appState.selectedMainTab) ?? .equalizer
-            Group {
-                switch currentTab {
-                case .equalizer:
-                    equalizerView
-                case .effects:
-                    effectsView
-                case .spatial:
-                    spatialView
-                case .presets:
-                    presetsView
-                case .settings:
-                    settingsView
-                case .about:
-                    aboutView
+            VStack(spacing: 0) {
+                if case .error = appState.engine.status {
+                    HStack(spacing: 12) {
+                        Image(systemName: "xmark.octagon.fill")
+                            .font(.title3)
+                            .foregroundStyle(.white)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("System Audio Recording Permission Not Granted")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(.white)
+                            Text("1. Open System Settings  →  2. Enable Equinox under Screen & System Audio Recording  →  3. Click Retry")
+                                .font(.caption)
+                                .foregroundStyle(.white.opacity(0.95))
+                        }
+                        Spacer()
+                        Button("Open System Settings") {
+                            appState.openSystemAudioPermissionSettings()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.white)
+                        .foregroundStyle(Color.red)
+                        .controlSize(.small)
+
+                        Button("Retry") {
+                            appState.engine.start()
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.white)
+                        .foregroundStyle(.white)
+                        .controlSize(.small)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Color(red: 0.82, green: 0.10, blue: 0.14))
                 }
+
+                Group {
+                    switch currentTab {
+                    case .equalizer:
+                        equalizerView
+                    case .effects:
+                        effectsView
+                    case .spatial:
+                        spatialView
+                    case .presets:
+                        presetsView
+                    case .settings:
+                        settingsView
+                    case .about:
+                        aboutView
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .navigationTitle(currentTab.rawValue)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -686,9 +724,18 @@ struct MainWindowView: View {
                 Text("Equinox uses macOS Core Audio Process Taps (CATapMutedWhenTapped) for low-latency, driver-free system-wide audio processing. If Equinox quits or crashes, macOS automatically restores direct audio output.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Text("Requires System Audio Recording permission in System Settings → Privacy & Security → Screen & System Audio Recording.")
+                Text("If you accidentally declined permission, enable Equinox under System Settings → Privacy & Security → Screen & System Audio Recording, then click Restart Engine.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                HStack(spacing: 10) {
+                    Button("Open Privacy & Security Settings") {
+                        appState.openSystemAudioPermissionSettings()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Button("Retry Audio Engine") {
+                        appState.engine.start()
+                    }
+                }
             }
 
             Section("Updates") {

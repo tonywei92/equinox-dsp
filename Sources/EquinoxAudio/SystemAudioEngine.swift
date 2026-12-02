@@ -44,6 +44,13 @@ public final class SystemAudioEngine: ObservableObject {
     private var ioProcID: AudioDeviceIOProcID?
     private var shouldBeRunning: Bool = false
 
+    // Permission / silent-tap watchdog
+    private final class TapSignalFlag: @unchecked Sendable {
+        var sawNonZeroAudio: Bool = false
+    }
+    private let tapSignalFlag = TapSignalFlag()
+    private var permissionWatchdogTask: Task<Void, Never>?
+
     private var defaultDeviceListenerBlock: AudioObjectPropertyListenerBlock?
     private var devicesListListenerBlock: AudioObjectPropertyListenerBlock?
     private var volumeListenerBlock: AudioObjectPropertyListenerBlock?
@@ -111,8 +118,10 @@ public final class SystemAudioEngine: ObservableObject {
         }
 
         do {
+            tapSignalFlag.sawNonZeroAudio = false
             try startPipeline(outputDevice: targetInfo)
             status = .running(deviceName: targetInfo.name, sampleRate: targetInfo.sampleRate)
+            startPermissionWatchdog()
         } catch {
             stopInternal(updateStatus: false)
             status = .error(error.localizedDescription)
@@ -202,6 +211,7 @@ public final class SystemAudioEngine: ObservableObject {
 
         // 4. Attach real-time IOProc (zero allocations, zero blocking locks).
         let dsp = self.dspChain
+        let signalFlag = self.tapSignalFlag
         var newIOProcID: AudioDeviceIOProcID?
         let ioStatus = AudioDeviceCreateIOProcIDWithBlock(&newIOProcID, newAggID, nil) { _, inInputData, _, outOutputData, _ in
             let inList = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: inInputData))
@@ -219,6 +229,15 @@ public final class SystemAudioEngine: ObservableObject {
                 let frameCount = bytesToCopy / (MemoryLayout<Float>.size * Int(outBuf0.mNumberChannels))
                 if outBuf0.mNumberChannels == 2 {
                     let floatPtr = outData0.assumingMemoryBound(to: Float.self)
+                    if !signalFlag.sawNonZeroAudio {
+                        let sampleCount = frameCount * 2
+                        for i in stride(from: 0, to: sampleCount, by: 8) {
+                            if abs(floatPtr[i]) > 1e-6 {
+                                signalFlag.sawNonZeroAudio = true
+                                break
+                            }
+                        }
+                    }
                     dsp.processInterleavedStereo(buffer: floatPtr, frameCount: frameCount)
                 }
                 return
@@ -235,6 +254,14 @@ public final class SystemAudioEngine: ObservableObject {
                 let frameCount = min(bytes0, bytes1) / MemoryLayout<Float>.size
                 let leftPtr = outData0.assumingMemoryBound(to: Float.self)
                 let rightPtr = outData1.assumingMemoryBound(to: Float.self)
+                if !signalFlag.sawNonZeroAudio {
+                    for i in stride(from: 0, to: frameCount, by: 4) {
+                        if abs(leftPtr[i]) > 1e-6 || abs(rightPtr[i]) > 1e-6 {
+                            signalFlag.sawNonZeroAudio = true
+                            break
+                        }
+                    }
+                }
                 dsp.processStereo(left: leftPtr, right: rightPtr, frameCount: frameCount)
             }
         }
@@ -258,7 +285,37 @@ public final class SystemAudioEngine: ObservableObject {
         }
     }
 
+    private func startPermissionWatchdog() {
+        permissionWatchdogTask?.cancel()
+        permissionWatchdogTask = Task { @MainActor [weak self] in
+            var silentWhilePlayingTicks = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 750_000_000) // 0.75s
+                guard let self, self.status.isRunning else { return }
+                if self.tapSignalFlag.sawNonZeroAudio {
+                    // Permission confirmed working! Stop watchdog.
+                    return
+                }
+                if CoreAudioSystem.isAnyOtherProcessPlayingAudio() {
+                    silentWhilePlayingTicks += 1
+                    if silentWhilePlayingTicks >= 2 {
+                        // Another app is outputting audio, yet our tap only received 0.0 silence -> permission denied.
+                        // Immediately release the tap so macOS restores normal audio to the user's speakers/headphones!
+                        self.shouldBeRunning = false
+                        self.stopInternal(updateStatus: false)
+                        self.status = .error("System Audio Recording permission was denied. Normal Mac audio has been restored.")
+                        return
+                    }
+                } else {
+                    silentWhilePlayingTicks = 0
+                }
+            }
+        }
+    }
+
     private func stopInternal(updateStatus: Bool) {
+        permissionWatchdogTask?.cancel()
+        permissionWatchdogTask = nil
         if aggregateDeviceID != kAudioObjectUnknown {
             if let procID = ioProcID {
                 AudioDeviceStop(aggregateDeviceID, procID)

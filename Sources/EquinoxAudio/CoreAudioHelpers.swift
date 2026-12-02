@@ -146,6 +146,40 @@ public enum CoreAudioSystem {
         return processObject
     }
 
+    /// Returns true if any process other than Equinox is currently outputting audio.
+    public static func isAnyOtherProcessPlayingAudio() -> Bool {
+        let selfObj = currentProcessAudioObjectID()
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyProcessObjectList,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size) == noErr,
+              size > 0 else {
+            return false
+        }
+        let count = Int(size) / MemoryLayout<AudioObjectID>.size
+        var procs = [AudioObjectID](repeating: kAudioObjectUnknown, count: count)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &procs) == noErr else {
+            return false
+        }
+
+        var runningAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioProcessPropertyIsRunningOutput,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        for proc in procs where proc != kAudioObjectUnknown && proc != selfObj {
+            var isRunning: UInt32 = 0
+            var propSize = UInt32(MemoryLayout<UInt32>.size)
+            if AudioObjectGetPropertyData(proc, &runningAddr, 0, nil, &propSize, &isRunning) == noErr, isRunning != 0 {
+                return true
+            }
+        }
+        return false
+    }
+
     public static func masterVolume(for deviceID: AudioObjectID) -> Float? {
         var volume: Float32 = 0
         var size = UInt32(MemoryLayout<Float32>.size)

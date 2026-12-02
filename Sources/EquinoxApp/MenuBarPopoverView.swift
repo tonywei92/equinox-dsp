@@ -51,20 +51,72 @@ struct MenuBarPopoverView: View {
                 .help("Toggle Master Equalizer")
             }
 
-            // Engine status subtitle
-            HStack {
-                Text(appState.engine.status.descriptionText)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Spacer()
-                if !appState.engine.status.isRunning {
-                    Button("Start") {
-                        appState.engine.start()
+            // High-contrast red permission notice when audio tap fails / permission denied
+            if case .error = appState.engine.status {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "xmark.octagon.fill")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(.white)
+                        Text("System Audio Permission Required")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.mini)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("1. Click Open System Settings below")
+                        Text("2. Turn ON Equinox in Screen & System Audio Recording")
+                        Text("3. Return here and click Retry")
+                    }
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.95))
+
+                    HStack(spacing: 8) {
+                        Button("Open System Settings") {
+                            appState.openSystemAudioPermissionSettings()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.white)
+                        .foregroundStyle(Color.red)
+                        .controlSize(.small)
+
+                        Button("Retry") {
+                            appState.engine.start()
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.white)
+                        .foregroundStyle(.white)
+                        .controlSize(.small)
+                    }
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    LinearGradient(
+                        colors: [Color(red: 0.85, green: 0.12, blue: 0.16), Color(red: 0.68, green: 0.08, blue: 0.12)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(Color.red.opacity(0.9), lineWidth: 1.5)
+                )
+            } else {
+                HStack {
+                    Text(appState.engine.status.descriptionText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Spacer()
+                    if !appState.engine.status.isRunning {
+                        Button("Start") {
+                            appState.engine.start()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.mini)
+                    }
                 }
             }
 
