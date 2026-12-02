@@ -72,9 +72,9 @@ export default function App() {
         {/* ACT 1: Hero */}
         <section className="act hero-act">
           <div className="hero-copy">
-            <h1>Equalizer for your Mac.</h1>
+            <h1>Equalizer &amp; Sound Effects for Mac.</h1>
             <p className="lead">
-              10-band EQ, sound effects, and 3D spatial audio for every app—right from your menu bar.
+              10-band EQ, 8 audio effects, and 20 3D spatial environments for every app—right from your menu bar.
             </p>
 
             <div className="control-strip">
