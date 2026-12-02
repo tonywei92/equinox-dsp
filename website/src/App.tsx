@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { EqualizerScene, HERO_PRESETS, SPATIAL_DEMOS } from './EqualizerScene'
+
+gsap.registerPlugin(ScrollTrigger)
 
 const DSP_EFFECTS = [
   { name: 'Bass Boost', spec: 'Deeper low end, zero muddiness' },
@@ -48,12 +52,90 @@ export default function App() {
   const [scrollProgress, setScrollProgress] = useState(0)
   const [latestVersion, setLatestVersion] = useState('v1.0.1')
   const [activeSlide, setActiveSlide] = useState(0)
+  const shellRef = useRef<HTMLDivElement>(null)
+  const progressBarRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const id = window.setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % SHOWCASE_SLIDES.length)
     }, 3600)
     return () => window.clearInterval(id)
+  }, [])
+
+  // GSAP ScrollTrigger choreography
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const ctx = gsap.context(() => {
+      // 1. Hero orchestrated entrance
+      gsap.from('.hero-copy > *', {
+        y: 36,
+        opacity: 0,
+        duration: 0.9,
+        stagger: 0.11,
+        ease: 'power4.out',
+        clearProps: 'transform'
+      })
+
+      // 2. Scrubbed top scroll progress hairline
+      if (progressBarRef.current) {
+        gsap.to(progressBarRef.current, {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: document.documentElement,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.2
+          }
+        })
+      }
+
+      // 3. Panel sculptural scroll reveals
+      gsap.utils.toArray<HTMLElement>('.panel').forEach((panel) => {
+        gsap.from(panel, {
+          y: 56,
+          scale: 0.96,
+          opacity: 0,
+          duration: 0.85,
+          ease: 'power3.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: panel,
+            start: 'top 84%',
+            toggleActions: 'play none none reverse'
+          }
+        })
+      })
+
+      // 4. Staggered space tags & effect rows
+      gsap.from('.space-tag', {
+        y: 18,
+        opacity: 0,
+        duration: 0.45,
+        stagger: 0.04,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: '.space-tags',
+          start: 'top 86%',
+          toggleActions: 'play none none reverse'
+        }
+      })
+
+      gsap.from('.fx-row', {
+        x: 24,
+        opacity: 0,
+        duration: 0.5,
+        stagger: 0.055,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: '.effects-list',
+          start: 'top 85%',
+          toggleActions: 'play none none reverse'
+        }
+      })
+    }, shellRef)
+
+    return () => ctx.revert()
   }, [])
 
   useEffect(() => {
@@ -87,7 +169,8 @@ export default function App() {
   }, [])
 
   return (
-    <div className="shell">
+    <div className="shell" ref={shellRef}>
+      <div className="scroll-progress" ref={progressBarRef} aria-hidden="true" />
       {/* Persistent Full-Viewport 3D Acoustic Stage with Scroll-Driven Camera Choreography */}
       <div className="stage-fixed" aria-hidden="true">
         <EqualizerScene preset={HERO_PRESETS[0]} spatial={SPATIAL_DEMOS[0]} scrollProgress={scrollProgress} />
