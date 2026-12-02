@@ -27,8 +27,8 @@ public final class UpdateChecker: ObservableObject {
     public let repositoryURL = URL(string: "https://github.com/tonywei92/equinox-dsp")!
 
     public init() {
-        self.currentVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.1"
-        self.buildNumber = (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "2"
+        self.currentVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.0"
+        self.buildNumber = (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "1"
         if UserDefaults.standard.object(forKey: "equinox.autoCheckUpdates") == nil {
             self.autoCheckEnabled = true
         } else {

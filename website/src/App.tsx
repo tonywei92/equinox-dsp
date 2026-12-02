@@ -16,7 +16,7 @@ export default function App() {
   const [activePreset, setActivePreset] = useState(HERO_PRESETS[0])
   const [activeSpatial, setActiveSpatial] = useState(SPATIAL_DEMOS[0])
   const [scrollProgress, setScrollProgress] = useState(0)
-  const [latestVersion, setLatestVersion] = useState('v1.0.1')
+  const [latestVersion, setLatestVersion] = useState('v1.0.0')
 
   useEffect(() => {
     fetch('https://api.github.com/repos/tonywei92/equinox-dsp/releases/latest')
