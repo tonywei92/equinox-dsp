@@ -89,34 +89,48 @@ export default function App() {
         })
       }
 
-      // Hero kinetic entrance
-      gsap.from('.hero-line', {
-        yPercent: 110,
+      // Hero kinetic entrance (on .hero-display wrapper so it never conflicts with scroll split)
+      gsap.from('.hero-display', {
+        y: 48,
         opacity: 0,
-        duration: 1.05,
-        stagger: 0.12,
+        duration: 0.95,
         ease: 'power4.out'
       })
 
-      // Hero split-apart warp on scroll
-      gsap.to('.hero-line-1', {
-        xPercent: -18,
-        opacity: 0,
-        ease: 'none',
-        scrollTrigger: { trigger: '.hero-stage', start: 'top top', end: 'bottom 20%', scrub: 0.5 }
-      })
-      gsap.to('.hero-line-2', {
-        xPercent: 18,
-        opacity: 0,
-        ease: 'none',
-        scrollTrigger: { trigger: '.hero-stage', start: 'top top', end: 'bottom 20%', scrub: 0.5 }
-      })
-      gsap.to('.hero-bottom', {
-        y: -60,
-        opacity: 0,
-        ease: 'none',
-        scrollTrigger: { trigger: '.hero-stage', start: 'top top', end: 'bottom 30%', scrub: 0.5 }
-      })
+      // Hero split-apart warp on scroll (explicit fromTo so starting opacity is always 1)
+      gsap.fromTo(
+        '.hero-line-1',
+        { xPercent: 0, opacity: 1 },
+        {
+          xPercent: -18,
+          opacity: 0,
+          ease: 'none',
+          immediateRender: false,
+          scrollTrigger: { trigger: '.hero-stage', start: 'top top', end: 'bottom 20%', scrub: 0.5 }
+        }
+      )
+      gsap.fromTo(
+        '.hero-line-2',
+        { xPercent: 0, opacity: 1 },
+        {
+          xPercent: 18,
+          opacity: 0,
+          ease: 'none',
+          immediateRender: false,
+          scrollTrigger: { trigger: '.hero-stage', start: 'top top', end: 'bottom 20%', scrub: 0.5 }
+        }
+      )
+      gsap.fromTo(
+        '.hero-bottom',
+        { y: 0, opacity: 1 },
+        {
+          y: -60,
+          opacity: 0,
+          ease: 'none',
+          immediateRender: false,
+          scrollTrigger: { trigger: '.hero-stage', start: 'top top', end: 'bottom 30%', scrub: 0.5 }
+        }
+      )
 
       // Scrubbed kinetic marquee ribbon
       gsap.to('.marquee-inner', {
