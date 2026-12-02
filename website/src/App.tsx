@@ -12,8 +12,12 @@ const DSP_EFFECTS = [
   { name: 'Crossfeed', spec: 'Natural speaker feel on headphones' }
 ]
 
+const SPACE_HIGHLIGHTS = [
+  'Cathedral', 'Concert Hall', 'Opera House', 'Studio', 'Living Room',
+  'Stadium', 'Cave', 'Underwater', 'Space', 'Dream', '+ 10 more'
+]
+
 export default function App() {
-  const [activeSpatial, setActiveSpatial] = useState(SPATIAL_DEMOS[0])
   const [scrollProgress, setScrollProgress] = useState(0)
   const [latestVersion, setLatestVersion] = useState('v1.0.1')
 
@@ -51,7 +55,7 @@ export default function App() {
     <div className="shell">
       {/* Persistent Full-Viewport 3D Acoustic Stage with Scroll-Driven Camera Choreography */}
       <div className="stage-fixed" aria-hidden="true">
-        <EqualizerScene preset={HERO_PRESETS[0]} spatial={activeSpatial} scrollProgress={scrollProgress} />
+        <EqualizerScene preset={HERO_PRESETS[0]} spatial={SPATIAL_DEMOS[0]} scrollProgress={scrollProgress} />
       </div>
 
       <header className="topbar">
@@ -101,20 +105,12 @@ export default function App() {
               Transform any track into a Cathedral, Concert Hall, or Studio—with 20 real-time acoustic spaces, custom impulse responses, and binaural 3D for headphones.
             </p>
 
-            <div className="control-strip">
-              <span className="strip-label">Try a space</span>
-              <div className="chip-row">
-                {SPATIAL_DEMOS.map((env) => (
-                  <button
-                    key={env.name}
-                    className={`chip chip-teal ${activeSpatial.name === env.name ? 'is-active' : ''}`}
-                    onClick={() => setActiveSpatial(env)}
-                  >
-                    {env.name}
-                    <span className="mono-tag">{env.rt60}</span>
-                  </button>
-                ))}
-              </div>
+            <div className="space-tags">
+              {SPACE_HIGHLIGHTS.map((name) => (
+                <span key={name} className="space-tag">
+                  {name}
+                </span>
+              ))}
             </div>
 
             <div className="telemetry-row">
