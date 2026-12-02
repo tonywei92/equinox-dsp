@@ -36,8 +36,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pop.contentViewController = NSHostingController(
             rootView: MenuBarPopoverView(
                 appState: appState,
-                onOpenMainWindow: { [weak self] in
-                    self?.popover?.performClose(nil)
+                onOpenMainWindow: { [weak self] tab in
+                    self?.appState.selectedMainTab = tab
+                    self?.closePopover()
                     self?.openMainWindow()
                 },
                 onQuit: { [weak self] in

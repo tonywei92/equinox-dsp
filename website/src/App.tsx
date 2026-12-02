@@ -16,6 +16,16 @@ export default function App() {
   const [activePreset, setActivePreset] = useState(HERO_PRESETS[0])
   const [activeSpatial, setActiveSpatial] = useState(SPATIAL_DEMOS[0])
   const [scrollProgress, setScrollProgress] = useState(0)
+  const [latestVersion, setLatestVersion] = useState('v1.0.1')
+
+  useEffect(() => {
+    fetch('https://api.github.com/repos/tonywei92/equinox-dsp/releases/latest')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.tag_name) setLatestVersion(data.tag_name)
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     const onScroll = () => {
@@ -39,7 +49,8 @@ export default function App() {
         <nav className="nav-items">
           <a href="#spatial">3D Spatial</a>
           <a href="#dsp">DSP Chain</a>
-          <a href="https://github.com/tonywei92/equinox-dsp/releases/latest" target="_blank" rel="noreferrer">Download</a>
+          <a href="#about">About</a>
+          <a href="https://github.com/tonywei92/equinox-dsp/releases/latest" target="_blank" rel="noreferrer">Download {latestVersion}</a>
           <a href="https://github.com/tonywei92/equinox-dsp" target="_blank" rel="noreferrer" className="nav-gh">
             GitHub
           </a>
@@ -72,7 +83,7 @@ export default function App() {
 
             <div className="cta-row">
               <a href="https://github.com/tonywei92/equinox-dsp/releases/latest" target="_blank" rel="noreferrer" className="btn-solid">
-                Download for macOS
+                Download {latestVersion} for macOS
               </a>
               <a href="https://github.com/tonywei92/equinox-dsp" target="_blank" rel="noreferrer" className="btn-ghost">
                 Inspect source (GPL-3.0)
@@ -167,17 +178,41 @@ export default function App() {
             </div>
             <pre className="code-block">
               <code>{`git clone https://github.com/tonywei92/equinox-dsp.git
-cd equinox
+cd equinox-dsp
 swift test
 ./Scripts/build-app.sh
 open build/Equinox.app`}</code>
             </pre>
           </div>
         </section>
+
+        {/* ACT 5: About & Version */}
+        <section id="about" className="act build-act">
+          <div className="panel panel-build">
+            <h2>About Equinox</h2>
+            <p>
+              Equinox is an open-source, driver-free system-wide audio equalizer and 3D spatial DSP engine crafted specifically for macOS 14.2+. It includes built-in automatic update checks powered by GitHub Releases.
+            </p>
+            <div className="spec-metrics">
+              <div>
+                <span className="mono-val">{latestVersion}</span>
+                <span className="tele-desc">Latest GitHub Release</span>
+              </div>
+              <div>
+                <span className="mono-val">GNU GPL-3.0</span>
+                <span className="tele-desc">Free &amp; open-source copyleft license</span>
+              </div>
+              <div>
+                <span className="mono-val">macOS 14.2+</span>
+                <span className="tele-desc">Apple Silicon &amp; Intel</span>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer className="foot">
-        <span>Equinox — GNU GPL-3.0</span>
+        <span>Equinox {latestVersion} — GNU GPL-3.0</span>
         <span>Built natively for macOS with Swift, Core Audio &amp; React Three Fiber</span>
       </footer>
     </div>

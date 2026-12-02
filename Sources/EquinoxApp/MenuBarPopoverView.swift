@@ -5,7 +5,7 @@ import EquinoxCore
 /// Compact, menu bar-first floating control panel.
 struct MenuBarPopoverView: View {
     @ObservedObject var appState: AppState
-    let onOpenMainWindow: () -> Void
+    let onOpenMainWindow: (String) -> Void
     let onQuit: () -> Void
 
     @State private var showingQuickSave = false
@@ -21,9 +21,25 @@ struct MenuBarPopoverView: View {
                         .frame(width: 8, height: 8)
                     Text("Equinox")
                         .font(.system(size: 14, weight: .semibold))
+                    Text("v\(appState.updater.currentVersion)")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1.5)
+                        .background(Color.primary.opacity(0.06), in: Capsule())
                 }
 
                 Spacer()
+
+                if case .updateAvailable(let ver, let pageURL, let zipURL) = appState.updater.status {
+                    Button("Update v\(ver)") {
+                        appState.updater.downloadAndInstallUpdate(version: ver, zipURL: zipURL, fallbackPageURL: pageURL)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.orange)
+                    .controlSize(.mini)
+                    .help("Download & install Equinox v\(ver)")
+                }
 
                 Toggle("", isOn: Binding(
                     get: { appState.store.activeParameters.isEnabled },
@@ -320,7 +336,7 @@ struct MenuBarPopoverView: View {
             // Footer actions
             HStack {
                 Button {
-                    onOpenMainWindow()
+                    onOpenMainWindow("Equalizer")
                 } label: {
                     Label("Open Full Window", systemImage: "macwindow")
                         .font(.subheadline)
@@ -329,6 +345,14 @@ struct MenuBarPopoverView: View {
                 .foregroundStyle(Color.accentColor)
 
                 Spacer()
+
+                Button("About") {
+                    onOpenMainWindow("About")
+                }
+                .buttonStyle(.plain)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .padding(.trailing, 8)
 
                 Button("Quit", role: .destructive) {
                     onQuit()

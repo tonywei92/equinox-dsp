@@ -10,6 +10,7 @@ enum MainTab: String, CaseIterable, Identifiable {
     case spatial = "3D Spatial"
     case presets = "Presets"
     case settings = "Settings"
+    case about = "About"
 
     var id: String { rawValue }
 
@@ -20,6 +21,7 @@ enum MainTab: String, CaseIterable, Identifiable {
         case .spatial: return "cube.transparent.fill"
         case .presets: return "list.bullet.rectangle.portrait"
         case .settings: return "gearshape.fill"
+        case .about: return "info.circle.fill"
         }
     }
 
@@ -30,6 +32,7 @@ enum MainTab: String, CaseIterable, Identifiable {
         case .spatial: return .cyan
         case .presets: return .orange
         case .settings: return .gray
+        case .about: return .teal
         }
     }
 }
@@ -50,7 +53,10 @@ struct MainWindowView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(MainTab.allCases, selection: $selectedTab) { tab in
+            List(MainTab.allCases, selection: Binding(
+                get: { MainTab(rawValue: appState.selectedMainTab) ?? .equalizer },
+                set: { appState.selectedMainTab = $0.rawValue }
+            )) { tab in
                 HStack(spacing: 10) {
                     Image(systemName: tab.icon)
                         .font(.system(size: 12, weight: .semibold))
@@ -66,8 +72,9 @@ struct MainWindowView: View {
             .listStyle(.sidebar)
             .navigationSplitViewColumnWidth(min: 195, ideal: 215, max: 240)
         } detail: {
+            let currentTab = MainTab(rawValue: appState.selectedMainTab) ?? .equalizer
             Group {
-                switch selectedTab {
+                switch currentTab {
                 case .equalizer:
                     equalizerView
                 case .effects:
@@ -78,9 +85,11 @@ struct MainWindowView: View {
                     presetsView
                 case .settings:
                     settingsView
+                case .about:
+                    aboutView
                 }
             }
-            .navigationTitle(selectedTab.rawValue)
+            .navigationTitle(currentTab.rawValue)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 740, minHeight: 540)
@@ -683,45 +692,12 @@ struct MainWindowView: View {
             }
 
             Section("Updates") {
-                LabeledContent("Current Version") {
-                    Text("v\(appState.updater.currentVersion)")
-                        .foregroundStyle(.secondary)
-                }
+                Toggle("Automatically Check for Updates", isOn: Binding(
+                    get: { appState.updater.autoCheckEnabled },
+                    set: { appState.updater.autoCheckEnabled = $0 }
+                ))
 
-                HStack {
-                    Button("Check for Updates") {
-                        appState.updater.checkForUpdates()
-                    }
-                    .disabled(appState.updater.status == .checking)
-
-                    Spacer()
-
-                    switch appState.updater.status {
-                    case .idle:
-                        EmptyView()
-                    case .checking:
-                        ProgressView().controlSize(.small)
-                    case .upToDate:
-                        Text("You're up to date.")
-                            .font(.caption)
-                            .foregroundStyle(.green)
-                    case .updateAvailable(let version, let url):
-                        HStack(spacing: 8) {
-                            Text("v\(version) available")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.orange)
-                            Button("Download") {
-                                appState.updater.openDownloadPage(url)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.small)
-                        }
-                    case .error(let msg):
-                        Text(msg)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                updateControlsRow
             }
 
             Section("Reset") {
@@ -731,6 +707,116 @@ struct MainWindowView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    // MARK: - About Tab
+
+    private var aboutView: some View {
+        Form {
+            Section {
+                HStack(spacing: 16) {
+                    if let icon = NSApp.applicationIconImage {
+                        Image(nsImage: icon)
+                            .resizable()
+                            .frame(width: 64, height: 64)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Equinox")
+                            .font(.title2.weight(.bold))
+                        Text("Version \(appState.updater.currentVersion) (Build \(appState.updater.buildNumber))")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text("Native macOS System-Wide Audio Equalizer & 3D Spatial DSP")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
+                .padding(.vertical, 6)
+            }
+
+            Section("Software Updates") {
+                Toggle("Automatically Check for Updates", isOn: Binding(
+                    get: { appState.updater.autoCheckEnabled },
+                    set: { appState.updater.autoCheckEnabled = $0 }
+                ))
+                updateControlsRow
+            }
+
+            Section("Details") {
+                LabeledContent("Audio Engine", value: "Core Audio Process Taps (Driver-Free)")
+                LabeledContent("DSP Pipeline", value: "10-Band RBJ EQ, 8 Effects, 20-Space 3D Reverb")
+                LabeledContent("License", value: "GNU GPL-3.0")
+            }
+
+            Section("Links") {
+                HStack(spacing: 12) {
+                    Button("GitHub Repository") {
+                        appState.updater.openURL(appState.updater.repositoryURL)
+                    }
+                    Button("Latest Releases") {
+                        appState.updater.openURL(appState.updater.releasesPageURL)
+                    }
+                    Button("Report an Issue") {
+                        appState.updater.openURL(URL(string: "https://github.com/tonywei92/equinox-dsp/issues")!)
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    @ViewBuilder
+    private var updateControlsRow: some View {
+        HStack {
+            Button("Check for Updates") {
+                appState.updater.checkForUpdates()
+            }
+            .disabled(appState.updater.status == .checking)
+
+            Spacer()
+
+            switch appState.updater.status {
+            case .idle:
+                Text("v\(appState.updater.currentVersion)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            case .checking:
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text("Checking...").font(.caption).foregroundStyle(.secondary)
+                }
+            case .upToDate:
+                Text("You're up to date (v\(appState.updater.currentVersion))")
+                    .font(.caption)
+                    .foregroundStyle(.green)
+            case .updateAvailable(let version, let pageURL, let zipURL):
+                HStack(spacing: 8) {
+                    Text("v\(version) available")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.orange)
+                    Button("Install & Relaunch") {
+                        appState.updater.downloadAndInstallUpdate(version: version, zipURL: zipURL, fallbackPageURL: pageURL)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                }
+            case .downloading(let version):
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text("Downloading v\(version)...").font(.caption).foregroundStyle(.secondary)
+                }
+            case .installing(let version):
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text("Installing v\(version)...").font(.caption).foregroundStyle(.orange)
+                }
+            case .error(let msg):
+                Text(msg)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 
     // MARK: - Helpers

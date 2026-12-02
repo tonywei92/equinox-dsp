@@ -17,6 +17,7 @@ public final class AppState: ObservableObject {
     @Published public var peakLeft: Float = 0
     @Published public var peakRight: Float = 0
     @Published public var launchAtLogin: Bool = false
+    @Published public var selectedMainTab: String = "Equalizer"
 
     private var cancellables = Set<AnyCancellable>()
     private var meterTimer: Timer?
