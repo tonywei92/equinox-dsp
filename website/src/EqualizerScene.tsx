@@ -50,10 +50,13 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uEnergy;
   uniform float uPulse;
   uniform float uScroll;
+  uniform vec2 uMouse;
+  uniform float uMouseVel;
 
   varying vec2 vUv;
   varying float vElevation;
   varying float vEdgeFade;
+  varying float vMouseGlow;
 
   float sampleEQ(float xNorm) {
     float pos = clamp(xNorm, 0.0, 1.0) * 9.0;
@@ -86,8 +89,15 @@ const VERTEX_SHADER = /* glsl */ `
     // Tactile impulse shockwave when switching presets or spaces
     float shock = sin(distCenter * 14.0 - (1.0 - uPulse) * 10.0) * 0.45 * uPulse;
 
+    // Interactive mouse acoustic wake & magnetic lift
+    vec2 mouseUV = uMouse * 0.5 + 0.5;
+    float dMouse = length((uv - mouseUV) * vec2(1.8, 1.0));
+    float mouseLift = exp(-dMouse * dMouse * 10.0) * (0.38 + uMouseVel * 0.55);
+    float mouseRipple = sin(dMouse * 22.0 - uTime * 4.5) * exp(-dMouse * 4.2) * (0.12 + uMouseVel * 0.22);
+    vMouseGlow = exp(-dMouse * dMouse * 14.0) * (0.35 + uMouseVel * 0.85);
+
     float yEnvelope = exp(-pow(pos.y * 0.40, 2.0));
-    float elevation = (eqGain * 0.30 + wave1 + wave2) * yEnvelope + (ripple + shock) * yEnvelope;
+    float elevation = (eqGain * 0.30 + wave1 + wave2) * yEnvelope + (ripple + shock + mouseLift + mouseRipple) * yEnvelope;
 
     pos.z += elevation;
     vElevation = elevation;
@@ -108,6 +118,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   varying vec2 vUv;
   varying float vElevation;
   varying float vEdgeFade;
+  varying float vMouseGlow;
 
   void main() {
     float gridY = abs(fract(vUv.y * 28.0 - 0.5) - 0.5) / fwidth(vUv.y * 28.0);
@@ -119,9 +130,9 @@ const FRAGMENT_SHADER = /* glsl */ `
     float glow = clamp(vElevation * 0.45 + 0.48, 0.0, 1.0);
     vec3 baseCol = mix(uColorB, uColorA, smoothstep(0.1, 0.9, vUv.x * 0.55 + glow * 0.65));
 
-    float flash = 1.0 + uPulse * 0.55;
+    float flash = 1.0 + uPulse * 0.55 + vMouseGlow * 0.9;
     vec3 col = (baseCol * (0.14 + glow * 0.36) + baseCol * (lineY * 0.9 + lineC * 0.55)) * flash;
-    float alpha = clamp((0.26 + lineY * 0.74 + lineC * 0.4) * vEdgeFade, 0.0, 1.0);
+    float alpha = clamp((0.26 + lineY * 0.74 + lineC * 0.4 + vMouseGlow * 0.25) * vEdgeFade, 0.0, 1.0);
 
     gl_FragColor = vec4(col, alpha);
   }
@@ -173,6 +184,22 @@ function HarmonicWaveMesh({ preset, spatial, scrollProgress }: SceneProps) {
   const targetColorB = useMemo(() => new THREE.Color(spatial.color), [spatial.color])
   const timeRef = useRef(0)
   const pulseRef = useRef(0)
+  const targetMouse = useRef(new THREE.Vector2(0, 0))
+  const smoothMouse = useRef(new THREE.Vector2(0, 0))
+  const mouseVel = useRef(0)
+
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const nx = (e.clientX / window.innerWidth) * 2 - 1
+      const ny = -(e.clientY / window.innerHeight) * 2 + 1
+      const dx = nx - targetMouse.current.x
+      const dy = ny - targetMouse.current.y
+      mouseVel.current = Math.min(1.5, mouseVel.current + Math.hypot(dx, dy) * 3.2)
+      targetMouse.current.set(nx, ny)
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    return () => window.removeEventListener('pointermove', onMove)
+  }, [])
 
   // Trigger tactile shockwave whenever preset or spatial environment changes
   useEffect(() => {
@@ -188,6 +215,8 @@ function HarmonicWaveMesh({ preset, spatial, scrollProgress }: SceneProps) {
       uEnergy: { value: 1.0 },
       uPulse: { value: 0.0 },
       uScroll: { value: 0.0 },
+      uMouse: { value: new THREE.Vector2(0, 0) },
+      uMouseVel: { value: 0.0 },
       uColorA: { value: new THREE.Color(preset.color) },
       uColorB: { value: new THREE.Color(spatial.color) }
     }),
@@ -200,9 +229,13 @@ function HarmonicWaveMesh({ preset, spatial, scrollProgress }: SceneProps) {
 
     timeRef.current += dt * preset.speed
     pulseRef.current = Math.max(0, pulseRef.current - dt * 2.2)
+    smoothMouse.current.lerp(targetMouse.current, Math.min(1, dt * 8.0))
+    mouseVel.current = Math.max(0, mouseVel.current - dt * 2.6)
 
     matRef.current.uniforms.uTime.value = timeRef.current
     matRef.current.uniforms.uPulse.value = pulseRef.current
+    matRef.current.uniforms.uMouse.value.copy(smoothMouse.current)
+    matRef.current.uniforms.uMouseVel.value = mouseVel.current
     matRef.current.uniforms.uScroll.value = THREE.MathUtils.lerp(
       matRef.current.uniforms.uScroll.value,
       scrollProgress,
