@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 
@@ -6,6 +6,8 @@ export interface PresetCurve {
   name: string
   bands: number[]
   color: string
+  speed: number
+  energy: number
 }
 
 export interface SpatialEnvDemo {
@@ -14,23 +16,24 @@ export interface SpatialEnvDemo {
   size: number
   color: string
   spread: number
+  rippleFreq: number
 }
 
 export const HERO_PRESETS: PresetCurve[] = [
-  { name: 'Electronic', bands: [5.0, 4.5, 2.0, -1.0, -1.5, 0.5, 1.5, 3.0, 4.0, 4.5], color: '#FF5A1F' },
-  { name: 'Bass Boost', bands: [6.5, 5.5, 3.5, 1.5, 0.0, 0.0, 0.0, 0.5, 0.5, 0.0], color: '#F97316' },
-  { name: 'Vocal', bands: [-2.0, -1.5, -0.5, 1.0, 2.5, 4.0, 3.5, 2.0, 0.5, -0.5], color: '#2DD4BF' },
-  { name: 'Movie', bands: [4.5, 3.5, 1.5, 0.0, 1.0, 2.0, 2.5, 2.0, 1.5, 1.0], color: '#38BDF8' },
-  { name: 'Flat', bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], color: '#94A3B8' }
+  { name: 'Electronic', bands: [6.0, 5.5, 2.0, -1.5, -2.0, 0.5, 2.0, 4.0, 5.5, 6.0], color: '#FF5A1F', speed: 2.1, energy: 1.35 },
+  { name: 'Bass Boost', bands: [9.0, 8.0, 5.0, 1.5, -0.5, -0.5, 0.0, 0.5, 0.5, 0.0], color: '#F97316', speed: 1.15, energy: 1.55 },
+  { name: 'Vocal', bands: [-2.5, -2.0, -0.5, 1.5, 4.5, 6.5, 5.5, 3.0, 0.5, -1.0], color: '#2DD4BF', speed: 1.0, energy: 0.95 },
+  { name: 'Movie', bands: [6.5, 5.0, 2.0, 0.0, 1.5, 3.0, 4.0, 3.0, 2.0, 1.0], color: '#38BDF8', speed: 1.3, energy: 1.25 },
+  { name: 'Flat', bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], color: '#94A3B8', speed: 0.65, energy: 0.25 }
 ]
 
 export const SPATIAL_DEMOS: SpatialEnvDemo[] = [
-  { name: 'Cathedral', rt60: '6.2s', size: 1.45, color: '#2DD4BF', spread: 1.5 },
-  { name: 'Space', rt60: '10.5s', size: 1.75, color: '#818CF8', spread: 1.9 },
-  { name: 'Concert Hall', rt60: '2.6s', size: 1.25, color: '#FF5A1F', spread: 1.3 },
-  { name: 'Underwater', rt60: '2.8s', size: 1.15, color: '#06B6D4', spread: 1.1 },
-  { name: 'Cave', rt60: '5.4s', size: 1.4, color: '#F59E0B', spread: 1.4 },
-  { name: 'Studio', rt60: '0.38s', size: 0.72, color: '#E2E8F0', spread: 0.8 }
+  { name: 'Cathedral', rt60: '6.2s', size: 1.65, color: '#2DD4BF', spread: 1.6, rippleFreq: 7.5 },
+  { name: 'Space', rt60: '10.5s', size: 2.1, color: '#818CF8', spread: 2.2, rippleFreq: 4.5 },
+  { name: 'Concert Hall', rt60: '2.6s', size: 1.3, color: '#FF5A1F', spread: 1.35, rippleFreq: 9.0 },
+  { name: 'Underwater', rt60: '2.8s', size: 1.5, color: '#06B6D4', spread: 1.4, rippleFreq: 5.5 },
+  { name: 'Cave', rt60: '5.4s', size: 1.75, color: '#F59E0B', spread: 1.7, rippleFreq: 12.0 },
+  { name: 'Studio', rt60: '0.38s', size: 0.35, color: '#E2E8F0', spread: 0.5, rippleFreq: 14.0 }
 ]
 
 interface SceneProps {
@@ -43,13 +46,15 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uTime;
   uniform float uBands[10];
   uniform float uSpatial;
+  uniform float uRippleFreq;
+  uniform float uEnergy;
+  uniform float uPulse;
   uniform float uScroll;
 
   varying vec2 vUv;
   varying float vElevation;
   varying float vEdgeFade;
 
-  // Sample smoothly across the 10 EQ bands
   float sampleEQ(float xNorm) {
     float pos = clamp(xNorm, 0.0, 1.0) * 9.0;
     int i0 = int(floor(pos));
@@ -69,23 +74,26 @@ const VERTEX_SHADER = /* glsl */ `
     vec3 pos = position;
 
     float eqGain = sampleEQ(uv.x);
-    float distCenter = length(pos.xy * vec2(0.16, 0.28));
+    float distCenter = length(pos.xy * vec2(0.15, 0.26));
 
-    // Flowing harmonic wave shaped by the 10-band EQ curve
-    float wave1 = sin(pos.x * 1.15 - uTime * 1.35 + pos.y * 0.65) * 0.28;
-    float wave2 = cos(pos.x * 2.1 + uTime * 0.9 - pos.y * 1.1) * 0.14;
-    float ripple = sin(distCenter * 9.0 - uTime * 2.1) * 0.22 * uSpatial * (0.25 + uScroll * 0.9);
+    // Expressive EQ-sculpted waves
+    float wave1 = sin(pos.x * 1.25 - uTime * 1.4 + pos.y * 0.7) * 0.34 * uEnergy;
+    float wave2 = cos(pos.x * 2.4 + uTime * 0.95 - pos.y * 1.15) * 0.18 * uEnergy;
 
-    // Sculptural bell envelope along Y so front/back taper smoothly into darkness
-    float yEnvelope = exp(-pow(pos.y * 0.42, 2.0));
-    float elevation = (eqGain * 0.14 + wave1 + wave2) * yEnvelope + ripple * yEnvelope;
+    // Spatial acoustic chamber ripples
+    float ripple = sin(distCenter * uRippleFreq - uTime * 2.2) * 0.36 * uSpatial * (0.35 + uScroll * 0.85);
+
+    // Tactile impulse shockwave when switching presets or spaces
+    float shock = sin(distCenter * 14.0 - (1.0 - uPulse) * 10.0) * 0.45 * uPulse;
+
+    float yEnvelope = exp(-pow(pos.y * 0.40, 2.0));
+    float elevation = (eqGain * 0.30 + wave1 + wave2) * yEnvelope + (ripple + shock) * yEnvelope;
 
     pos.z += elevation;
     vElevation = elevation;
 
-    // Smooth radial fade at edges so the wave floats seamlessly in space
-    float xFade = smoothstep(0.0, 0.16, uv.x) * smoothstep(1.0, 0.84, uv.x);
-    float yFade = smoothstep(0.0, 0.22, uv.y) * smoothstep(1.0, 0.78, uv.y);
+    float xFade = smoothstep(0.0, 0.14, uv.x) * smoothstep(1.0, 0.86, uv.x);
+    float yFade = smoothstep(0.0, 0.20, uv.y) * smoothstep(1.0, 0.80, uv.y);
     vEdgeFade = xFade * yFade;
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
@@ -95,26 +103,25 @@ const VERTEX_SHADER = /* glsl */ `
 const FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uColorA;
   uniform vec3 uColorB;
-  uniform float uTime;
+  uniform float uPulse;
 
   varying vec2 vUv;
   varying float vElevation;
   varying float vEdgeFade;
 
   void main() {
-    // Crisp luminous frequency contour lines along Y and elevation
     float gridY = abs(fract(vUv.y * 28.0 - 0.5) - 0.5) / fwidth(vUv.y * 28.0);
     float lineY = 1.0 - smoothstep(0.0, 1.35, gridY);
 
-    float contour = abs(fract(vElevation * 4.5 - 0.5) - 0.5) / fwidth(vElevation * 4.5);
-    float lineC = 1.0 - smoothstep(0.0, 1.5, contour);
+    float contour = abs(fract(vElevation * 3.8 - 0.5) - 0.5) / fwidth(vElevation * 3.8);
+    float lineC = 1.0 - smoothstep(0.0, 1.45, contour);
 
-    float glow = clamp(vElevation * 0.65 + 0.45, 0.0, 1.0);
-    vec3 baseCol = mix(uColorB, uColorA, smoothstep(0.15, 0.85, vUv.x * 0.65 + glow * 0.55));
+    float glow = clamp(vElevation * 0.45 + 0.48, 0.0, 1.0);
+    vec3 baseCol = mix(uColorB, uColorA, smoothstep(0.1, 0.9, vUv.x * 0.55 + glow * 0.65));
 
-    // Dark velvet body + bright luminous frequency contours
-    vec3 col = baseCol * (0.14 + glow * 0.32) + baseCol * (lineY * 0.85 + lineC * 0.45);
-    float alpha = clamp((0.28 + lineY * 0.72 + lineC * 0.35) * vEdgeFade, 0.0, 1.0);
+    float flash = 1.0 + uPulse * 0.55;
+    vec3 col = (baseCol * (0.14 + glow * 0.36) + baseCol * (lineY * 0.9 + lineC * 0.55)) * flash;
+    float alpha = clamp((0.26 + lineY * 0.74 + lineC * 0.4) * vEdgeFade, 0.0, 1.0);
 
     gl_FragColor = vec4(col, alpha);
   }
@@ -164,12 +171,22 @@ function HarmonicWaveMesh({ preset, spatial, scrollProgress }: SceneProps) {
   const currentColorB = useRef(new THREE.Color(spatial.color))
   const targetColorA = useMemo(() => new THREE.Color(preset.color), [preset.color])
   const targetColorB = useMemo(() => new THREE.Color(spatial.color), [spatial.color])
+  const timeRef = useRef(0)
+  const pulseRef = useRef(0)
+
+  // Trigger tactile shockwave whenever preset or spatial environment changes
+  useEffect(() => {
+    pulseRef.current = 1.0
+  }, [preset.name, spatial.name])
 
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
       uBands: { value: new Array(10).fill(0) },
       uSpatial: { value: 1.0 },
+      uRippleFreq: { value: 7.5 },
+      uEnergy: { value: 1.0 },
+      uPulse: { value: 0.0 },
       uScroll: { value: 0.0 },
       uColorA: { value: new THREE.Color(preset.color) },
       uColorB: { value: new THREE.Color(spatial.color) }
@@ -177,10 +194,15 @@ function HarmonicWaveMesh({ preset, spatial, scrollProgress }: SceneProps) {
     []
   )
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (!matRef.current) return
     const dt = Math.min(0.05, delta)
-    matRef.current.uniforms.uTime.value = state.clock.getElapsedTime()
+
+    timeRef.current += dt * preset.speed
+    pulseRef.current = Math.max(0, pulseRef.current - dt * 2.2)
+
+    matRef.current.uniforms.uTime.value = timeRef.current
+    matRef.current.uniforms.uPulse.value = pulseRef.current
     matRef.current.uniforms.uScroll.value = THREE.MathUtils.lerp(
       matRef.current.uniforms.uScroll.value,
       scrollProgress,
@@ -191,18 +213,28 @@ function HarmonicWaveMesh({ preset, spatial, scrollProgress }: SceneProps) {
       spatial.size,
       dt * 3.5
     )
+    matRef.current.uniforms.uRippleFreq.value = THREE.MathUtils.lerp(
+      matRef.current.uniforms.uRippleFreq.value,
+      spatial.rippleFreq,
+      dt * 3.5
+    )
+    matRef.current.uniforms.uEnergy.value = THREE.MathUtils.lerp(
+      matRef.current.uniforms.uEnergy.value,
+      preset.energy,
+      dt * 4.0
+    )
 
     for (let i = 0; i < 10; i++) {
       currentBands.current[i] = THREE.MathUtils.lerp(
         currentBands.current[i],
         preset.bands[i] ?? 0,
-        dt * 5.5
+        dt * 6.5
       )
     }
     matRef.current.uniforms.uBands.value = [...currentBands.current]
 
-    currentColorA.current.lerp(targetColorA, dt * 4)
-    currentColorB.current.lerp(targetColorB, dt * 4)
+    currentColorA.current.lerp(targetColorA, dt * 4.5)
+    currentColorB.current.lerp(targetColorB, dt * 4.5)
     matRef.current.uniforms.uColorA.value.copy(currentColorA.current)
     matRef.current.uniforms.uColorB.value.copy(currentColorB.current)
   })
