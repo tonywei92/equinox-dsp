@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { EqualizerScene, HERO_PRESETS, SPATIAL_DEMOS } from './EqualizerScene'
+import { ChapterVisual, HeroEQVisual } from './FeatureVisuals'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -205,13 +206,17 @@ export default function App() {
 
       {/* ACT 1: Monumental Kinetic Hero */}
       <section className="hero-stage">
-        <div className="hero-display">
-          <div className="line-mask">
-            <h1 className="hero-line hero-line-1">Equalizer &amp;</h1>
+        <div className="hero-top-grid">
+          <div className="hero-display">
+            <div className="line-mask">
+              <h1 className="hero-line hero-line-1">Equalizer &amp;</h1>
+            </div>
+            <div className="line-mask">
+              <h1 className="hero-line hero-line-2">Sound Effects</h1>
+            </div>
           </div>
-          <div className="line-mask">
-            <h1 className="hero-line hero-line-2">Sound Effects</h1>
-          </div>
+
+          <HeroEQVisual />
         </div>
 
         <div className="hero-bottom">
@@ -253,6 +258,7 @@ export default function App() {
               </div>
               <h2 className="chapter-title">{ch.title}</h2>
               <p className="chapter-body">{ch.body}</p>
+              <ChapterVisual index={ch.index} />
               <div className="chapter-stats">
                 {ch.stats.map((st) => (
                   <span key={st} className="chapter-stat">{st}</span>
