@@ -166,6 +166,21 @@ export default function App() {
           </div>
         </section>
 
+        {/* ACT 3.5: Menu Bar Showcase */}
+        <section className="act showcase-act">
+          <div className="panel panel-wide showcase-panel">
+            <div className="showcase-copy">
+              <h2>Lives quietly in your menu bar.</h2>
+              <p>
+                Click the Equinox icon for instant fade-in access to your 10-band EQ curve, live spectrum, 8 sound effects, 20 3D spatial environments, and hardware-synced volume—without ever leaving your current app.
+              </p>
+            </div>
+            <div className="showcase-frame">
+              <img src="./menu-preview.png" alt="Equinox macOS Menu Bar Dialog" loading="lazy" />
+            </div>
+          </div>
+        </section>
+
         {/* ACT 4: Download & Build */}
         <section id="build" className="act build-act">
           <div className="panel panel-build">

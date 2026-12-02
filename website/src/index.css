@@ -297,6 +297,31 @@ h2 {
   align-items: center;
 }
 
+.showcase-act {
+  min-height: 85vh;
+  align-items: center;
+}
+
+.showcase-panel {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 36px;
+  align-items: center;
+}
+
+.showcase-frame {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+}
+
+.showcase-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .panel-build {
   width: 100%;
   max-width: 760px;

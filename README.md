@@ -24,6 +24,10 @@
 
 **Equinox** brings studio-grade equalization, audio enhancements, and 3D environmental acoustics to every app on your Mac—right from your menu bar. No virtual audio drivers, no admin passwords, and your Mac's volume keys keep working just like normal.
 
+<p align="center">
+  <img src="Resources/menu-preview.png" width="760" alt="Equinox macOS Menu Bar Equalizer" />
+</p>
+
 ## Download & Install
 
 1. Download **`Equinox-v1.0.0-macOS.zip`** from the **[Latest Release](https://github.com/tonywei92/equinox-dsp/releases/latest)**.
