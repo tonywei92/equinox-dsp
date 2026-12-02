@@ -66,14 +66,28 @@ export default function App() {
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const ctx = gsap.context(() => {
-      // 1. Hero orchestrated entrance
+      // 1. Hero orchestrated entrance + scrubbed warp-out on scroll
       gsap.from('.hero-copy > *', {
-        y: 36,
+        y: 44,
         opacity: 0,
-        duration: 0.9,
-        stagger: 0.11,
+        duration: 0.95,
+        stagger: 0.1,
         ease: 'power4.out',
         clearProps: 'transform'
+      })
+
+      gsap.to('.hero-copy', {
+        scale: 0.84,
+        y: -110,
+        opacity: 0,
+        filter: 'blur(8px)',
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.hero-act',
+          start: 'top top',
+          end: 'bottom 25%',
+          scrub: 0.5
+        }
       })
 
       // 2. Scrubbed top scroll progress hairline
@@ -85,35 +99,82 @@ export default function App() {
             trigger: document.documentElement,
             start: 'top top',
             end: 'bottom bottom',
-            scrub: 0.2
+            scrub: 0.15
           }
         })
       }
 
-      // 3. Panel sculptural scroll reveals
+      // 3. 3D perspective slab unfold & exit tilt scrubbed to scroll
       gsap.utils.toArray<HTMLElement>('.panel').forEach((panel) => {
-        gsap.from(panel, {
-          y: 56,
-          scale: 0.96,
-          opacity: 0,
-          duration: 0.85,
-          ease: 'power3.out',
-          clearProps: 'transform',
+        gsap.fromTo(
+          panel,
+          {
+            y: 120,
+            scale: 0.86,
+            rotateX: 18,
+            opacity: 0,
+            transformPerspective: 1200,
+            transformOrigin: 'center bottom'
+          },
+          {
+            y: 0,
+            scale: 1,
+            rotateX: 0,
+            opacity: 1,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: panel,
+              start: 'top 95%',
+              end: 'top 38%',
+              scrub: 0.65
+            }
+          }
+        )
+
+        gsap.to(panel, {
+          y: -50,
+          scale: 0.93,
+          rotateX: -10,
+          opacity: 0.35,
+          transformPerspective: 1200,
+          transformOrigin: 'center top',
+          ease: 'power1.in',
           scrollTrigger: {
             trigger: panel,
-            start: 'top 84%',
-            toggleActions: 'play none none reverse'
+            start: 'bottom 35%',
+            end: 'bottom -10%',
+            scrub: 0.65
           }
         })
       })
 
-      // 4. Staggered space tags & effect rows
+      // 4. Cinematic clip-path wipe on section headlines
+      gsap.utils.toArray<HTMLElement>('.panel h2').forEach((heading) => {
+        gsap.fromTo(
+          heading,
+          { clipPath: 'inset(0 100% 0 0)', x: -24 },
+          {
+            clipPath: 'inset(0 0% 0 0)',
+            x: 0,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: heading,
+              start: 'top 90%',
+              end: 'top 52%',
+              scrub: 0.5
+            }
+          }
+        )
+      })
+
+      // 5. Staggered space tags & effect rows
       gsap.from('.space-tag', {
-        y: 18,
+        y: 24,
+        scale: 0.85,
         opacity: 0,
-        duration: 0.45,
+        duration: 0.5,
         stagger: 0.04,
-        ease: 'power2.out',
+        ease: 'back.out(1.7)',
         scrollTrigger: {
           trigger: '.space-tags',
           start: 'top 86%',
@@ -122,11 +183,11 @@ export default function App() {
       })
 
       gsap.from('.fx-row', {
-        x: 24,
+        x: 36,
         opacity: 0,
         duration: 0.5,
         stagger: 0.055,
-        ease: 'power2.out',
+        ease: 'power3.out',
         scrollTrigger: {
           trigger: '.effects-list',
           start: 'top 85%',
