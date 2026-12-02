@@ -61,9 +61,9 @@ export default function App() {
         {/* ACT 1: Hero */}
         <section className="act hero-act">
           <div className="hero-copy">
-            <h1>System-wide audio mastering for macOS.</h1>
+            <h1>System-wide Equalizer &amp; Sound Effects for macOS.</h1>
             <p className="lead">
-              A driver-free 10-band equalizer, 8 real-time DSP effects, and a 20-space 3D environmental reverb engine—living quietly in your menu bar.
+              Shape the sound of every app on your Mac right from your menu bar—with a 10-band equalizer, 8 real-time sound effects, and 20 3D spatial environments. No virtual audio drivers required.
             </p>
 
             <div className="control-strip">
