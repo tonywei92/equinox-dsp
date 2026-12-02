@@ -130,15 +130,20 @@ public final class AppState: ObservableObject {
     public func beginMetering() {
         activeMeterSubscribers += 1
         guard meterTimer == nil else { return }
-        meterTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+        // 15 Hz is smooth for spectrum visualization while keeping UI CPU minimal
+        meterTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 15.0, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 let (l, r) = self.engine.dspChain.metering.readPeaks()
+                // Skip SwiftUI state updates when silent and already zeroed
+                if l < 1e-5 && r < 1e-5 && self.peakLeft < 1e-5 && self.peakRight < 1e-5 {
+                    return
+                }
                 self.peakLeft = l
                 self.peakRight = r
                 let raw = self.engine.dspChain.metering.computeSpectrumBands(sampleRate: self.engine.dspChain.sampleRate)
                 for i in 0..<EQConstants.bandCount {
-                    self.spectrumBands[i] = self.spectrumBands[i] * 0.55 + raw[i] * 0.45
+                    self.spectrumBands[i] = self.spectrumBands[i] * 0.5 + raw[i] * 0.5
                 }
             }
         }

@@ -2,25 +2,36 @@ import Foundation
 import Accelerate
 
 /// Lock-free single-producer, single-consumer (SPSC) metering buffer.
-/// Audio thread writes mono-summed samples & peak levels without locking or allocating.
-/// UI thread reads recent samples and computes 10-band spectrum levels via vDSP FFT.
+/// Pre-allocates FFT setup and Hann window once for ultra-low CPU usage.
 public final class MeteringBuffer: @unchecked Sendable {
     public let capacity: Int
     private let buffer: UnsafeMutablePointer<Float>
     private var writeIndex: Int = 0
 
-    // Peak levels (written by audio thread, read by UI thread)
     private var peakLeft: Float = 0
     private var peakRight: Float = 0
+
+    // Pre-allocated FFT resources (UI thread only)
+    private let fftSize = 512
+    private let log2n: vDSP_Length = 9 // log2(512)
+    private let fftSetup: FFTSetup?
+    private let hannWindow: [Float]
 
     public init(capacity: Int = 2048) {
         let size = max(512, capacity)
         self.capacity = size
         self.buffer = UnsafeMutablePointer<Float>.allocate(capacity: size)
         self.buffer.initialize(repeating: 0, count: size)
+        self.fftSetup = vDSP_create_fftsetup(9, FFTRadix(kFFTRadix2))
+        var win = [Float](repeating: 0, count: 512)
+        vDSP_hann_window(&win, 512, Int32(vDSP_HANN_NORM))
+        self.hannWindow = win
     }
 
     deinit {
+        if let setup = fftSetup {
+            vDSP_destroy_fftsetup(setup)
+        }
         buffer.deallocate()
     }
 
@@ -53,15 +64,17 @@ public final class MeteringBuffer: @unchecked Sendable {
     public func readPeaks() -> (left: Float, right: Float) {
         let l = peakLeft
         let r = peakRight
-        peakLeft *= 0.7
-        peakRight *= 0.7
+        peakLeft *= 0.65
+        peakRight *= 0.65
         return (l, r)
     }
 
     /// Called on UI thread to compute 10-band normalized spectrum magnitudes (0.0 ... 1.0).
     public func computeSpectrumBands(sampleRate: Double = 48000) -> [Float] {
-        let fftSize = 1024
-        guard capacity >= fftSize else { return Array(repeating: 0, count: EQConstants.bandCount) }
+        guard peakLeft > 1e-5 || peakRight > 1e-5,
+              let setup = fftSetup else {
+            return Array(repeating: 0, count: EQConstants.bandCount)
+        }
 
         var samples = [Float](repeating: 0, count: fftSize)
         var startIdx = writeIndex - fftSize
@@ -71,16 +84,7 @@ public final class MeteringBuffer: @unchecked Sendable {
             samples[i] = buffer[(startIdx + i) % capacity]
         }
 
-        // Apply Hann window
-        var window = [Float](repeating: 0, count: fftSize)
-        vDSP_hann_window(&window, vDSP_Length(fftSize), Int32(vDSP_HANN_NORM))
-        vDSP_vmul(samples, 1, window, 1, &samples, 1, vDSP_Length(fftSize))
-
-        let log2n = vDSP_Length(log2(Float(fftSize)))
-        guard let fftSetup = vDSP_create_fftsetup(log2n, FFTRadix(kFFTRadix2)) else {
-            return Array(repeating: 0, count: EQConstants.bandCount)
-        }
-        defer { vDSP_destroy_fftsetup(fftSetup) }
+        vDSP_vmul(samples, 1, hannWindow, 1, &samples, 1, vDSP_Length(fftSize))
 
         let halfN = fftSize / 2
         var realp = [Float](repeating: 0, count: halfN)
@@ -95,7 +99,7 @@ public final class MeteringBuffer: @unchecked Sendable {
                         vDSP_ctoz(complexPtr, 2, &split, 1, vDSP_Length(halfN))
                     }
                 }
-                vDSP_fft_zrip(fftSetup, &split, 1, log2n, FFTDirection(FFT_FORWARD))
+                vDSP_fft_zrip(setup, &split, 1, log2n, FFTDirection(FFT_FORWARD))
                 vDSP_zvmags(&split, 1, &magnitudes, 1, vDSP_Length(halfN))
             }
         }
@@ -115,9 +119,7 @@ public final class MeteringBuffer: @unchecked Sendable {
             let avg = sum / Float(max(1, highBin - lowBin + 1))
             let rms = sqrt(avg) / Float(fftSize)
             let db = 20.0 * log10(max(rms, 1e-6))
-            // Map -60 dB .. 0 dB to 0.0 .. 1.0
-            let normalized = max(0.0, min(1.0, (db + 60.0) / 60.0))
-            bands[i] = normalized
+            bands[i] = max(0.0, min(1.0, (db + 60.0) / 60.0))
         }
         return bands
     }

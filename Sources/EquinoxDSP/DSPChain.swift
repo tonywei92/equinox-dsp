@@ -32,6 +32,9 @@ public final class DSPChain: @unchecked Sendable {
 
     // 10-band Graphic EQ biquads (pre-allocated fixed array of 10)
     private var eqFilters: [StereoBiquad] = Array(repeating: StereoBiquad(), count: EQConstants.bandCount)
+    private var activeBandIndices: [Int] = Array(repeating: 0, count: EQConstants.bandCount)
+    private var activeBandCount: Int = 0
+    private var silentBlockCounter: Int = 0
 
     // Effect filters
     private var bassBoostShelf = StereoBiquad()
@@ -161,6 +164,7 @@ public final class DSPChain: @unchecked Sendable {
         targetBypassMix = p.isEnabled ? 1.0 : 0.0
         targetPreampGain = pow(10.0, Double(p.preampDB) / 20.0)
 
+        var count = 0
         for i in 0..<EQConstants.bandCount {
             let gainDB = Double(p.bandGainsDB[i])
             eqFilters[i].coeffs = BiquadCoefficients.peaking(
@@ -169,7 +173,12 @@ public final class DSPChain: @unchecked Sendable {
                 q: EQConstants.defaultQ,
                 gainDB: gainDB
             )
+            if abs(gainDB) > 0.001 {
+                activeBandIndices[count] = i
+                count += 1
+            }
         }
+        activeBandCount = count
 
         // Bass Boost: up to +9 dB low-shelf at 80 Hz + subtle warmth
         let bassGain = p.bassBoostEnabled ? Double(p.bassBoostAmount) * 9.0 : 0.0
@@ -219,11 +228,34 @@ public final class DSPChain: @unchecked Sendable {
         guard frameCount > 0 else { return }
         syncParametersIfNeeded()
 
+        // Fast silence detection: if input is silent and tails have decayed, skip all DSP work (~0% idle CPU)
+        var maxIn: Float = 0
+        for i in stride(from: 0, to: frameCount, by: 4) {
+            let a = abs(left[i])
+            let b = abs(right[i])
+            if a > maxIn { maxIn = a }
+            if b > maxIn { maxIn = b }
+        }
+        if maxIn < 1e-7 {
+            silentBlockCounter += 1
+            // Allow ~2.5s of reverb tail to ring out before sleeping DSP
+            if silentBlockCounter > 250 && !activeParams.spatial.isEnabled {
+                return
+            }
+            if silentBlockCounter > 800 {
+                return
+            }
+        } else {
+            silentBlockCounter = 0
+        }
+
         let compEnabled = activeParams.compressorEnabled
         let limEnabled = activeParams.limiterEnabled
         let bassEnabled = activeParams.bassBoostEnabled
         let loudEnabled = activeParams.loudnessEnabled
         let clarEnabled = activeParams.clarityEnabled
+        let spatialActive = activeParams.spatial.isEnabled || activeParams.spatial.binauralEnabled
+        let bandCount = activeBandCount
 
         let smooth = smoothCoeff
         let delayCap = surroundDelayCapacity
@@ -250,9 +282,12 @@ public final class DSPChain: @unchecked Sendable {
             var l = dryL * currentPreampGain
             var r = dryR * currentPreampGain
 
-            // 2. 10-Band Graphic EQ
-            for b in 0..<EQConstants.bandCount {
-                (l, r) = eqFilters[b].process(left: l, right: r)
+            // 2. Active 10-Band Graphic EQ filters only (skips 0 dB bands)
+            if bandCount > 0 {
+                for k in 0..<bandCount {
+                    let b = activeBandIndices[k]
+                    (l, r) = eqFilters[b].process(left: l, right: r)
+                }
             }
 
             // 3. Bass Boost (low-shelf + gentle harmonic warmth)
@@ -313,8 +348,10 @@ public final class DSPChain: @unchecked Sendable {
                 if surroundDelayWriteIdx >= delayCap { surroundDelayWriteIdx = 0 }
             }
 
-            // 8b. 3D Spatial Audio & Environmental Reverb (Algorithmic / Convolution + Binaural)
-            (l, r) = environmentalReverb.processSample(left: l, right: r)
+            // 8b. 3D Spatial Audio & Environmental Reverb (only when enabled)
+            if spatialActive {
+                (l, r) = environmentalReverb.processSample(left: l, right: r)
+            }
 
             // 9. Compressor (stereo-linked feed-forward)
             if compEnabled {
