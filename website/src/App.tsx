@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react'
 import { EqualizerScene, HERO_PRESETS, SPATIAL_DEMOS } from './EqualizerScene'
 
 const DSP_EFFECTS = [
-  { name: 'Bass Boost', spec: '80 Hz low-shelf + harmonic warmth' },
-  { name: 'Virtual Surround', spec: 'Haas delay + complementary all-pass' },
-  { name: 'Stereo Width', spec: 'Mid/Side matrix, 0% mono to 200% wide' },
-  { name: 'Loudness', spec: 'Fletcher-Munson low-volume contour' },
-  { name: 'Clarity', spec: '3.5 kHz vocal presence + 10 kHz air' },
-  { name: 'Compressor', spec: 'Stereo-linked feed-forward dynamics' },
-  { name: 'Brickwall Limiter', spec: '-0.3 dBFS zero-overshoot ceiling' },
-  { name: 'Crossfeed', spec: 'BS2B 700 Hz headphone speaker imaging' }
+  { name: 'Bass Boost', spec: 'Deeper, punchier low end without muddying vocals' },
+  { name: 'Virtual Surround', spec: 'Wider, more immersive room soundstage' },
+  { name: 'Stereo Width', spec: 'Expand stereo separation or narrow to mono' },
+  { name: 'Loudness', spec: 'Keeps music full and rich at low volume' },
+  { name: 'Clarity', spec: 'Crisper vocals, podcasts, and fine detail' },
+  { name: 'Compressor', spec: 'Balances quiet dialogue and loud peaks' },
+  { name: 'Limiter', spec: 'Prevents clipping and distortion on heavy EQ boosts' },
+  { name: 'Crossfeed', spec: 'Natural speaker-like listening on headphones' }
 ]
 
 export default function App() {
@@ -47,9 +47,9 @@ export default function App() {
       <header className="topbar">
         <a href="#" className="wordmark">Equinox</a>
         <nav className="nav-items">
-          <a href="#spatial">3D Spatial</a>
-          <a href="#dsp">DSP Chain</a>
-          <a href="#about">About</a>
+          <a href="#spatial" className="nav-hide-sm">3D Spatial</a>
+          <a href="#dsp" className="nav-hide-sm">Effects</a>
+          <a href="#about" className="nav-hide-sm">About</a>
           <a href="#download">Download</a>
           <a href="https://github.com/tonywei92/equinox-dsp" target="_blank" rel="noreferrer" className="nav-gh">
             GitHub
