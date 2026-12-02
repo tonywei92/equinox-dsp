@@ -195,6 +195,10 @@ open build/Equinox.app`}</code>
             </p>
             <div className="spec-metrics">
               <div>
+                <span className="mono-val">tonywei92</span>
+                <span className="tele-desc">Created &amp; maintained by tonywei92</span>
+              </div>
+              <div>
                 <span className="mono-val">{latestVersion}</span>
                 <span className="tele-desc">Latest GitHub Release</span>
               </div>

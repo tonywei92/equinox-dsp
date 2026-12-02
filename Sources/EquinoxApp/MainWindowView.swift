@@ -744,6 +744,7 @@ struct MainWindowView: View {
             }
 
             Section("Details") {
+                LabeledContent("Author", value: "tonywei92")
                 LabeledContent("Audio Engine", value: "Core Audio Process Taps (Driver-Free)")
                 LabeledContent("DSP Pipeline", value: "10-Band RBJ EQ, 8 Effects, 20-Space 3D Reverb")
                 LabeledContent("License", value: "GNU GPL-3.0")
@@ -756,6 +757,9 @@ struct MainWindowView: View {
                     }
                     Button("Latest Releases") {
                         appState.updater.openURL(appState.updater.releasesPageURL)
+                    }
+                    Button("Support on Ko-fi") {
+                        appState.updater.openURL(URL(string: "https://ko-fi.com/tonysong")!)
                     }
                     Button("Report an Issue") {
                         appState.updater.openURL(URL(string: "https://github.com/tonywei92/equinox-dsp/issues")!)
