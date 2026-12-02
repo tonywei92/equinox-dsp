@@ -17,9 +17,44 @@ const SPACE_HIGHLIGHTS = [
   'Stadium', 'Cave', 'Underwater', 'Space', 'Dream', '+ 10 more'
 ]
 
+const SHOWCASE_SLIDES = [
+  {
+    id: 'eq',
+    label: '10-Band EQ',
+    title: 'Precision 10-band curve',
+    desc: 'Drag any band from 31 Hz to 16 kHz (±12 dB) with live spectrum feedback and 19 built-in presets.',
+    bars: [0.72, 0.85, 0.62, 0.40, 0.35, 0.48, 0.65, 0.78, 0.68, 0.55],
+    accent: '#FF5A1F'
+  },
+  {
+    id: 'fx',
+    label: 'Sound Effects',
+    title: '8 real-time audio effects',
+    desc: 'Toggle Bass Boost, Virtual Surround, Stereo Width, Loudness, Clarity, Compressor, Limiter, and Crossfeed.',
+    bars: [0.92, 0.88, 0.70, 0.52, 0.58, 0.64, 0.72, 0.80, 0.74, 0.60],
+    accent: '#38BDF8'
+  },
+  {
+    id: 'spatial',
+    label: '3D Spatial',
+    title: '20 acoustic environments',
+    desc: 'Switch from Studio to Cathedral, Concert Hall, or Space—plus binaural 3D spatialization for headphones.',
+    bars: [0.55, 0.64, 0.72, 0.82, 0.90, 0.86, 0.78, 0.68, 0.58, 0.48],
+    accent: '#2DD4BF'
+  }
+]
+
 export default function App() {
   const [scrollProgress, setScrollProgress] = useState(0)
   const [latestVersion, setLatestVersion] = useState('v1.0.1')
+  const [activeSlide, setActiveSlide] = useState(0)
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % SHOWCASE_SLIDES.length)
+    }, 3600)
+    return () => window.clearInterval(id)
+  }, [])
 
   useEffect(() => {
     fetch('https://api.github.com/repos/tonywei92/equinox-dsp/releases/latest')
@@ -163,7 +198,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* ACT 3.5: Menu Bar Showcase */}
+        {/* ACT 3.5: Interactive Feature Showcase with Smooth Transitions */}
         <section className="act showcase-act">
           <div className="panel panel-wide showcase-panel">
             <div className="showcase-copy">
@@ -171,9 +206,36 @@ export default function App() {
               <p>
                 Dial in your EQ, toggle effects, switch 3D spaces, and adjust volume—without leaving what you're doing.
               </p>
+              <div className="slide-tabs">
+                {SHOWCASE_SLIDES.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    className={`slide-tab ${activeSlide === idx ? 'is-active' : ''}`}
+                    onClick={() => setActiveSlide(idx)}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="showcase-frame">
-              <img src="./menu-preview.png" alt="Equinox macOS Menu Bar Dialog" loading="lazy" />
+
+            <div className="live-card" style={{ '--slide-accent': SHOWCASE_SLIDES[activeSlide].accent } as React.CSSProperties}>
+              <div className="live-card-head">
+                <span className="live-dot" />
+                <span className="live-title">{SHOWCASE_SLIDES[activeSlide].title}</span>
+                <span className="live-ver">{latestVersion}</span>
+              </div>
+              <p className="live-desc">{SHOWCASE_SLIDES[activeSlide].desc}</p>
+              <div className="live-bars" aria-hidden="true">
+                {SHOWCASE_SLIDES[activeSlide].bars.map((val, i) => (
+                  <div key={i} className="live-bar-track">
+                    <div
+                      className="live-bar-fill"
+                      style={{ transform: `scaleY(${val})` }}
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </section>
