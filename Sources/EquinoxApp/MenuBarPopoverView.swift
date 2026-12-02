@@ -346,6 +346,17 @@ struct MenuBarPopoverView: View {
 
                 Spacer()
 
+                Button {
+                    appState.updater.openURL(URL(string: "https://ko-fi.com/tonysong")!)
+                } label: {
+                    Image(systemName: "cup.and.saucer.fill")
+                        .font(.caption)
+                        .foregroundStyle(Color(red: 1.0, green: 0.45, blue: 0.36).opacity(0.85))
+                }
+                .buttonStyle(.plain)
+                .help("Support tonywei92 on Ko-fi")
+                .padding(.trailing, 6)
+
                 Button("About") {
                     onOpenMainWindow("About")
                 }

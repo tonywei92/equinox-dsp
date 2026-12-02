@@ -750,6 +750,61 @@ struct MainWindowView: View {
                 LabeledContent("License", value: "GNU GPL-3.0")
             }
 
+            Section("Support") {
+                Button {
+                    appState.updater.openURL(URL(string: "https://ko-fi.com/tonysong")!)
+                } label: {
+                    HStack(spacing: 14) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(
+                                    LinearGradient(
+                                        colors: [Color(red: 1.0, green: 0.37, blue: 0.36), Color(red: 1.0, green: 0.62, blue: 0.24)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                                .frame(width: 40, height: 40)
+                            Image(systemName: "cup.and.saucer.fill")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(.white)
+                        }
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Enjoying Equinox? Support on Ko-fi")
+                                .font(.headline)
+                                .foregroundStyle(.primary)
+                            Text("Fuel future macOS DSP features & updates · ko-fi.com/tonysong")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        Spacer()
+
+                        Image(systemName: "arrow.up.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(10)
+                    .background(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 1.0, green: 0.37, blue: 0.36).opacity(0.12),
+                                Color(red: 0.18, green: 0.83, blue: 0.75).opacity(0.08)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(Color(red: 1.0, green: 0.48, blue: 0.30).opacity(0.35), lineWidth: 1)
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+
             Section("Links") {
                 HStack(spacing: 12) {
                     Button("GitHub Repository") {
