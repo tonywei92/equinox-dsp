@@ -1,0 +1,134 @@
+import Foundation
+import Combine
+import ServiceManagement
+import AVFoundation
+import SwiftUI
+import EquinoxDSP
+import EquinoxAudio
+import EquinoxCore
+
+@MainActor
+public final class AppState: ObservableObject {
+    public let engine: SystemAudioEngine
+    public let store: PresetStore
+
+    @Published public var spectrumBands: [Float] = Array(repeating: 0, count: EQConstants.bandCount)
+    @Published public var peakLeft: Float = 0
+    @Published public var peakRight: Float = 0
+    @Published public var launchAtLogin: Bool = false
+
+    private var cancellables = Set<AnyCancellable>()
+    private var meterTimer: Timer?
+    private var activeMeterSubscribers: Int = 0
+
+    public init() {
+        let dsp = DSPChain()
+        self.engine = SystemAudioEngine(dspChain: dsp)
+        self.store = PresetStore()
+
+        // Forward nested ObservableObject changes so SwiftUI views stay reactive
+        engine.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        store.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        // Sync active parameters -> DSP engine
+        store.$activeParameters
+            .sink { [weak self] params in
+                self?.engine.updateParameters(params)
+            }
+            .store(in: &cancellables)
+
+        // Restore saved output device preference
+        engine.selectedOutputDeviceUID = store.selectedOutputDeviceUID
+        engine.updateParameters(store.activeParameters)
+
+        // Check Launch at Login status
+        launchAtLogin = (SMAppService.mainApp.status == .enabled)
+
+        // Start system-wide audio engine automatically
+        engine.start()
+    }
+
+    public func setBandGain(index: Int, value: Float) {
+        guard index >= 0 && index < EQConstants.bandCount else { return }
+        let clamped = min(max(value, EQConstants.minGainDB), EQConstants.maxGainDB)
+        store.activeParameters.bandGainsDB[index] = clamped
+        store.save()
+    }
+
+    public func setPreamp(_ value: Float) {
+        store.activeParameters.preampDB = min(max(value, -12.0), 12.0)
+        store.save()
+    }
+
+    public func toggleMasterEQ(_ enabled: Bool) {
+        store.activeParameters.isEnabled = enabled
+        store.save()
+    }
+
+    public func selectOutputDevice(uid: String?) {
+        store.selectedOutputDeviceUID = uid
+        store.save()
+        engine.selectOutputDevice(uid: uid)
+    }
+
+    public func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+            launchAtLogin = (SMAppService.mainApp.status == .enabled)
+        } catch {
+            launchAtLogin = (SMAppService.mainApp.status == .enabled)
+        }
+    }
+
+    public func loadImpulseResponse(url: URL) throws {
+        let file = try AVAudioFile(forReading: url)
+        let format = AVAudioFormat(standardFormatWithSampleRate: file.processingFormat.sampleRate, channels: 2)!
+        let frameCount = AVAudioFrameCount(min(Int64(EnvironmentalReverb.maxIRLength), file.length))
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount) else { return }
+        try file.read(into: buffer, frameCount: frameCount)
+        let count = Int(buffer.frameLength)
+        guard let ch0 = buffer.floatChannelData?[0] else { return }
+        let ch1 = buffer.floatChannelData?[1] ?? ch0
+        let left = Array(UnsafeBufferPointer(start: ch0, count: count))
+        let right = Array(UnsafeBufferPointer(start: ch1, count: count))
+        engine.dspChain.environmentalReverb.loadImpulseResponse(left: left, right: right)
+        store.activeParameters.spatial.irFilePath = url.path
+        store.activeParameters.spatial.mode = .convolution
+        store.save()
+    }
+
+    // MARK: - On-Demand Metering (0% CPU when UI is closed)
+
+    public func beginMetering() {
+        activeMeterSubscribers += 1
+        guard meterTimer == nil else { return }
+        meterTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                let (l, r) = self.engine.dspChain.metering.readPeaks()
+                self.peakLeft = l
+                self.peakRight = r
+                let raw = self.engine.dspChain.metering.computeSpectrumBands(sampleRate: self.engine.dspChain.sampleRate)
+                for i in 0..<EQConstants.bandCount {
+                    self.spectrumBands[i] = self.spectrumBands[i] * 0.55 + raw[i] * 0.45
+                }
+            }
+        }
+    }
+
+    public func endMetering() {
+        activeMeterSubscribers = max(0, activeMeterSubscribers - 1)
+        if activeMeterSubscribers == 0 {
+            meterTimer?.invalidate()
+            meterTimer = nil
+        }
+    }
+}
