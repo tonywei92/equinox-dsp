@@ -50,7 +50,7 @@ export default function App() {
           <a href="#spatial">3D Spatial</a>
           <a href="#dsp">DSP Chain</a>
           <a href="#about">About</a>
-          <a href="https://github.com/tonywei92/equinox-dsp/releases/latest" target="_blank" rel="noreferrer">Download {latestVersion}</a>
+          <a href="#download">Download</a>
           <a href="https://github.com/tonywei92/equinox-dsp" target="_blank" rel="noreferrer" className="nav-gh">
             GitHub
           </a>
@@ -82,7 +82,7 @@ export default function App() {
             </div>
 
             <div className="cta-row">
-              <a href="https://github.com/tonywei92/equinox-dsp/releases/latest" target="_blank" rel="noreferrer" className="btn-solid">
+              <a href="#download" className="btn-solid">
                 Download {latestVersion} for macOS
               </a>
               <a href="https://github.com/tonywei92/equinox-dsp" target="_blank" rel="noreferrer" className="btn-ghost">
@@ -181,23 +181,21 @@ export default function App() {
           </div>
         </section>
 
-        {/* ACT 4: Download & Build */}
-        <section id="build" className="act build-act">
+        {/* ACT 4: Download */}
+        <section id="download" className="act build-act">
           <div className="panel panel-build">
-            <h2>Ready to install, or compile from source.</h2>
-            <p>Download the pre-built macOS app from GitHub Releases, or clone and build locally under GNU GPL-3.0.</p>
-            <div className="cta-row" style={{ marginTop: '20px' }}>
+            <h2>Download Equinox {latestVersion}</h2>
+            <p>
+              Free and open source for macOS 14.2 (Sonoma) and newer. Unzip, drag Equinox.app to Applications, and grant System Audio Recording permission on first launch.
+            </p>
+            <div className="cta-row" style={{ marginTop: '24px' }}>
               <a href="https://github.com/tonywei92/equinox-dsp/releases/latest" target="_blank" rel="noreferrer" className="btn-solid">
-                Download Latest Release
+                Download {latestVersion} (.zip)
+              </a>
+              <a href="https://ko-fi.com/tonysong" target="_blank" rel="noreferrer" className="btn-ghost">
+                Support on Ko-fi
               </a>
             </div>
-            <pre className="code-block">
-              <code>{`git clone https://github.com/tonywei92/equinox-dsp.git
-cd equinox-dsp
-swift test
-./Scripts/build-app.sh
-open build/Equinox.app`}</code>
-            </pre>
           </div>
         </section>
 
