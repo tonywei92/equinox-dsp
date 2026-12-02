@@ -115,6 +115,25 @@ h1 {
   font-size: clamp(2.2rem, 4.6vw, 3.6rem);
   font-weight: 800;
   margin-bottom: 16px;
+  background: linear-gradient(
+    110deg,
+    #F2F0EB 15%,
+    #FF7A45 42%,
+    #2DD4BF 62%,
+    #F2F0EB 85%
+  );
+  background-size: 240% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: titleShimmer 7s ease-in-out infinite;
+  filter: drop-shadow(0 6px 26px rgba(255, 90, 31, 0.18));
+}
+
+@keyframes titleShimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 h2 {
@@ -455,4 +474,5 @@ h2 {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  h1 { animation: none; }
 }
