@@ -1,10 +1,27 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 
 const BANDS = ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k']
-const HERO_LEVELS = [74, 86, 62, 42, 36, 52, 68, 82, 72, 60]
+const BASE_LEVELS = [74, 84, 62, 44, 38, 52, 68, 80, 70, 58]
 
-/** Sleek animated 10-band EQ visual for the Hero stage */
+/** Sleek live-animated 10-band EQ visual for the Hero stage */
 export function HeroEQVisual() {
+  const [levels, setLevels] = useState<number[]>(BASE_LEVELS)
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let tick = 0
+    const id = window.setInterval(() => {
+      tick += 0.35
+      setLevels(
+        BASE_LEVELS.map((base, i) => {
+          const beat = Math.sin(tick * 1.4 + i * 0.7) * 18 + Math.cos(tick * 2.3 - i * 0.5) * 11
+          return Math.max(14, Math.min(96, Math.round(base + beat)))
+        })
+      )
+    }, 160)
+    return () => window.clearInterval(id)
+  }, [])
+
   return (
     <div className="hero-eq-console" aria-hidden="true">
       <div className="hero-eq-head">
@@ -18,14 +35,11 @@ export function HeroEQVisual() {
             <div className="eq-track">
               <div
                 className="eq-fill"
-                style={{
-                  height: `${HERO_LEVELS[i]}%`,
-                  animationDelay: `${i * 0.14}s`
-                }}
+                style={{ height: `${levels[i]}%` }}
               />
               <div
                 className="eq-knob"
-                style={{ bottom: `calc(${HERO_LEVELS[i]}% - 6px)` }}
+                style={{ bottom: `calc(${levels[i]}% - 6px)` }}
               />
             </div>
             <span className="eq-hz">{hz}</span>
