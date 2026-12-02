@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react'
 import { EqualizerScene, HERO_PRESETS, SPATIAL_DEMOS } from './EqualizerScene'
 
 const DSP_EFFECTS = [
-  { name: 'Bass Boost', spec: 'Deeper, punchier low end without muddying vocals' },
-  { name: 'Virtual Surround', spec: 'Wider, more immersive room soundstage' },
-  { name: 'Stereo Width', spec: 'Expand stereo separation or narrow to mono' },
-  { name: 'Loudness', spec: 'Keeps music full and rich at low volume' },
-  { name: 'Clarity', spec: 'Crisper vocals, podcasts, and fine detail' },
-  { name: 'Compressor', spec: 'Balances quiet dialogue and loud peaks' },
-  { name: 'Limiter', spec: 'Prevents clipping and distortion on heavy EQ boosts' },
-  { name: 'Crossfeed', spec: 'Natural speaker-like listening on headphones' }
+  { name: 'Bass Boost', spec: 'Deeper low end, zero muddiness' },
+  { name: 'Virtual Surround', spec: 'Wider, more immersive soundstage' },
+  { name: 'Stereo Width', spec: 'Expand separation or narrow to mono' },
+  { name: 'Loudness', spec: 'Full, rich sound at low volume' },
+  { name: 'Clarity', spec: 'Crisper vocals and fine detail' },
+  { name: 'Compressor', spec: 'Even out quiet dialogue and loud peaks' },
+  { name: 'Limiter', spec: 'Zero clipping on heavy EQ boosts' },
+  { name: 'Crossfeed', spec: 'Natural speaker feel on headphones' }
 ]
 
 export default function App() {
@@ -72,13 +72,13 @@ export default function App() {
         {/* ACT 1: Hero */}
         <section className="act hero-act">
           <div className="hero-copy">
-            <h1>System-wide Equalizer &amp; Sound Effects for macOS.</h1>
+            <h1>Sound, perfected.</h1>
             <p className="lead">
-              Shape the sound of every app on your Mac right from your menu bar—with a 10-band equalizer, 8 real-time sound effects, and 20 3D spatial environments. No virtual audio drivers required.
+              System-wide EQ, sound effects, and 3D spatial audio for Mac. Right from your menu bar.
             </p>
 
             <div className="control-strip">
-              <span className="strip-label">Audition 3D EQ curve</span>
+              <span className="strip-label">Try a preset</span>
               <div className="chip-row">
                 {HERO_PRESETS.map((p) => (
                   <button
@@ -94,10 +94,10 @@ export default function App() {
 
             <div className="cta-row">
               <a href="#download" className="btn-solid">
-                Download {latestVersion} for macOS
+                Download {latestVersion}
               </a>
               <a href="https://github.com/tonywei92/equinox-dsp" target="_blank" rel="noreferrer" className="btn-ghost">
-                Inspect source (GPL-3.0)
+                View on GitHub
               </a>
             </div>
           </div>
@@ -106,13 +106,13 @@ export default function App() {
         {/* ACT 2: 3D Spatial Audio & Environmental Simulation */}
         <section id="spatial" className="act spatial-act">
           <div className="panel panel-left">
-            <h2>Twenty physical spaces, simulated in real time.</h2>
+            <h2>Step inside the music.</h2>
             <p>
-              Switch between lightweight algorithmic reverb—with pre-delay, 6-tap early reflections, and frequency-dependent damping—or SIMD-accelerated convolution reverb using your own WAV and AIFF impulse responses.
+              Transform any track into a Cathedral, Concert Hall, or Studio—with 20 real-time acoustic spaces, custom impulse responses, and binaural 3D for headphones.
             </p>
 
             <div className="control-strip">
-              <span className="strip-label">Morph the 3D acoustic chamber</span>
+              <span className="strip-label">Try a space</span>
               <div className="chip-row">
                 {SPATIAL_DEMOS.map((env) => (
                   <button
@@ -129,12 +129,12 @@ export default function App() {
 
             <div className="telemetry-row">
               <div>
-                <span className="mono-val">20</span>
-                <span className="tele-desc">Acoustic environments from Studio to Cathedral, Underwater, and Space</span>
+                <span className="mono-val">20 Spaces</span>
+                <span className="tele-desc">Studio to Cathedral, Underwater &amp; Space</span>
               </div>
               <div>
-                <span className="mono-val">HRTF</span>
-                <span className="tele-desc">Binaural headphone ITD, head-shadow filtering, and distance air absorption</span>
+                <span className="mono-val">Headphone 3D</span>
+                <span className="tele-desc">Binaural spatial audio &amp; distance</span>
               </div>
             </div>
           </div>
@@ -145,22 +145,22 @@ export default function App() {
           <div className="panel panel-wide">
             <div className="panel-split">
               <div>
-                <h2>Zero virtual drivers. Zero audio-thread allocations.</h2>
+                <h2>Zero drivers. Zero lag.</h2>
                 <p>
-                  Equinox uses macOS Core Audio Process Taps (<code>CATapMutedWhenTapped</code>) paired with a private aggregate device. Hardware volume keys keep working, device switches rebuild cleanly, and if the app ever quits or crashes, macOS restores direct audio immediately.
+                  Equinox hooks directly into macOS audio—no virtual drivers, no broken volume keys, and instant recovery if you quit. Just pure, real-time sound.
                 </p>
                 <div className="spec-metrics">
                   <div>
-                    <span className="mono-val">31 Hz – 16 kHz</span>
-                    <span className="tele-desc">10-band RBJ biquad EQ (±12 dB)</span>
+                    <span className="mono-val">10-Band EQ</span>
+                    <span className="tele-desc">31 Hz – 16 kHz, ±12 dB</span>
                   </div>
                   <div>
-                    <span className="mono-val">19 + Custom</span>
-                    <span className="tele-desc">Built-in &amp; JSON user presets</span>
+                    <span className="mono-val">19 Presets</span>
+                    <span className="tele-desc">Plus custom JSON import/export</span>
                   </div>
                   <div>
                     <span className="mono-val">macOS 14.2+</span>
-                    <span className="tele-desc">Native Swift, SwiftUI &amp; vDSP</span>
+                    <span className="tele-desc">Native Swift &amp; Core Audio</span>
                   </div>
                 </div>
               </div>
@@ -181,9 +181,9 @@ export default function App() {
         <section className="act showcase-act">
           <div className="panel panel-wide showcase-panel">
             <div className="showcase-copy">
-              <h2>Lives quietly in your menu bar.</h2>
+              <h2>Always one click away.</h2>
               <p>
-                Click the Equinox icon for instant fade-in access to your 10-band EQ curve, live spectrum, 8 sound effects, 20 3D spatial environments, and hardware-synced volume—without ever leaving your current app.
+                Dial in your EQ, toggle effects, switch 3D spaces, and adjust volume—without leaving what you're doing.
               </p>
             </div>
             <div className="showcase-frame">
@@ -195,13 +195,13 @@ export default function App() {
         {/* ACT 4: Download */}
         <section id="download" className="act build-act">
           <div className="panel panel-build">
-            <h2>Download Equinox {latestVersion}</h2>
+            <h2>Get Equinox {latestVersion}</h2>
             <p>
-              Free and open source for macOS 14.2 (Sonoma) and newer. Unzip, drag Equinox.app to Applications, and grant System Audio Recording permission on first launch.
+              Free, open source, and built for macOS 14.2+. Unzip, drag to Applications, and listen.
             </p>
             <div className="cta-row" style={{ marginTop: '24px' }}>
               <a href="https://github.com/tonywei92/equinox-dsp/releases/latest" target="_blank" rel="noreferrer" className="btn-solid">
-                Download {latestVersion} (.zip)
+                Download for macOS
               </a>
               <a href="https://ko-fi.com/tonysong" target="_blank" rel="noreferrer" className="btn-ghost">
                 Support on Ko-fi
@@ -213,9 +213,9 @@ export default function App() {
         {/* ACT 5: About & Version */}
         <section id="about" className="act build-act">
           <div className="panel panel-build">
-            <h2>About Equinox</h2>
+            <h2>Built for Mac audio lovers.</h2>
             <p>
-              Equinox is an open-source, driver-free system-wide audio equalizer and 3D spatial DSP engine crafted specifically for macOS 14.2+. It includes built-in automatic update checks powered by GitHub Releases.
+              Free forever under GNU GPL-3.0, with built-in updates via GitHub Releases.
             </p>
             <div className="spec-metrics">
               <div>
