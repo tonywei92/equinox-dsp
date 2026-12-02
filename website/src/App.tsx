@@ -13,10 +13,9 @@ const DSP_EFFECTS = [
 ]
 
 export default function App() {
-  const [activePreset, setActivePreset] = useState(HERO_PRESETS[0])
   const [activeSpatial, setActiveSpatial] = useState(SPATIAL_DEMOS[0])
   const [scrollProgress, setScrollProgress] = useState(0)
-  const [latestVersion, setLatestVersion] = useState('v1.0.0')
+  const [latestVersion, setLatestVersion] = useState('v1.0.1')
 
   useEffect(() => {
     fetch('https://api.github.com/repos/tonywei92/equinox-dsp/releases/latest')
@@ -52,7 +51,7 @@ export default function App() {
     <div className="shell">
       {/* Persistent Full-Viewport 3D Acoustic Stage with Scroll-Driven Camera Choreography */}
       <div className="stage-fixed" aria-hidden="true">
-        <EqualizerScene preset={activePreset} spatial={activeSpatial} scrollProgress={scrollProgress} />
+        <EqualizerScene preset={HERO_PRESETS[0]} spatial={activeSpatial} scrollProgress={scrollProgress} />
       </div>
 
       <header className="topbar">
@@ -77,28 +76,19 @@ export default function App() {
               10-band EQ, 8 audio effects, and 20 3D spatial environments for every app—right from your menu bar.
             </p>
 
-            <div className="control-strip">
-              <span className="strip-label">Try a preset</span>
-              <div className="chip-row">
-                {HERO_PRESETS.map((p) => (
-                  <button
-                    key={p.name}
-                    className={`chip ${activePreset.name === p.name ? 'is-active' : ''}`}
-                    onClick={() => setActivePreset(p)}
-                  >
-                    {p.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="cta-row">
+            <div className="cta-row" style={{ marginTop: '28px' }}>
               <a href="#download" className="btn-solid">
                 Download {latestVersion}
               </a>
               <a href="https://github.com/tonywei92/equinox-dsp" target="_blank" rel="noreferrer" className="btn-ghost">
                 View on GitHub
               </a>
+            </div>
+
+            <div className="hero-meta">
+              <span>macOS 14.2+</span>
+              <span>No virtual drivers</span>
+              <span>Free &amp; Open Source</span>
             </div>
           </div>
         </section>

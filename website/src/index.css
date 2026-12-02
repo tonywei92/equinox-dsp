@@ -212,6 +212,15 @@ h2 {
   gap: 12px;
 }
 
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-top: 22px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
 .btn-solid,
 .btn-ghost {
   text-decoration: none;
