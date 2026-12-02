@@ -11,6 +11,7 @@ import EquinoxCore
 public final class AppState: ObservableObject {
     public let engine: SystemAudioEngine
     public let store: PresetStore
+    public let updater: UpdateChecker
 
     @Published public var spectrumBands: [Float] = Array(repeating: 0, count: EQConstants.bandCount)
     @Published public var peakLeft: Float = 0
@@ -25,12 +26,16 @@ public final class AppState: ObservableObject {
         let dsp = DSPChain()
         self.engine = SystemAudioEngine(dspChain: dsp)
         self.store = PresetStore()
+        self.updater = UpdateChecker()
 
         // Forward nested ObservableObject changes so SwiftUI views stay reactive
         engine.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
         store.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        updater.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 

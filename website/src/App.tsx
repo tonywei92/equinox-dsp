@@ -39,7 +39,7 @@ export default function App() {
         <nav className="nav-items">
           <a href="#spatial">3D Spatial</a>
           <a href="#dsp">DSP Chain</a>
-          <a href="#build">Build</a>
+          <a href="https://github.com/tonywei92/equinox-dsp/releases/latest" target="_blank" rel="noreferrer">Download</a>
           <a href="https://github.com/tonywei92/equinox-dsp" target="_blank" rel="noreferrer" className="nav-gh">
             GitHub
           </a>
@@ -71,7 +71,9 @@ export default function App() {
             </div>
 
             <div className="cta-row">
-              <a href="#build" className="btn-solid">Build Equinox</a>
+              <a href="https://github.com/tonywei92/equinox-dsp/releases/latest" target="_blank" rel="noreferrer" className="btn-solid">
+                Download for macOS
+              </a>
               <a href="https://github.com/tonywei92/equinox-dsp" target="_blank" rel="noreferrer" className="btn-ghost">
                 Inspect source (GPL-3.0)
               </a>
@@ -153,11 +155,16 @@ export default function App() {
           </div>
         </section>
 
-        {/* ACT 4: Build & Install */}
+        {/* ACT 4: Download & Build */}
         <section id="build" className="act build-act">
           <div className="panel panel-build">
-            <h2>Compile and launch locally in under a minute.</h2>
-            <p>Open source under GNU GPL-3.0. Clone, run the 17 automated DSP tests, and package a signed macOS app bundle.</p>
+            <h2>Ready to install, or compile from source.</h2>
+            <p>Download the pre-built macOS app from GitHub Releases, or clone and build locally under GNU GPL-3.0.</p>
+            <div className="cta-row" style={{ marginTop: '20px' }}>
+              <a href="https://github.com/tonywei92/equinox-dsp/releases/latest" target="_blank" rel="noreferrer" className="btn-solid">
+                Download Latest Release
+              </a>
+            </div>
             <pre className="code-block">
               <code>{`git clone https://github.com/tonywei92/equinox-dsp.git
 cd equinox

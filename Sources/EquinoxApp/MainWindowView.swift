@@ -682,6 +682,48 @@ struct MainWindowView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section("Updates") {
+                LabeledContent("Current Version") {
+                    Text("v\(appState.updater.currentVersion)")
+                        .foregroundStyle(.secondary)
+                }
+
+                HStack {
+                    Button("Check for Updates") {
+                        appState.updater.checkForUpdates()
+                    }
+                    .disabled(appState.updater.status == .checking)
+
+                    Spacer()
+
+                    switch appState.updater.status {
+                    case .idle:
+                        EmptyView()
+                    case .checking:
+                        ProgressView().controlSize(.small)
+                    case .upToDate:
+                        Text("You're up to date.")
+                            .font(.caption)
+                            .foregroundStyle(.green)
+                    case .updateAvailable(let version, let url):
+                        HStack(spacing: 8) {
+                            Text("v\(version) available")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.orange)
+                            Button("Download") {
+                                appState.updater.openDownloadPage(url)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                        }
+                    case .error(let msg):
+                        Text(msg)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+
             Section("Reset") {
                 Button("Reset All Configuration & User Presets", role: .destructive) {
                     appState.store.resetAllConfiguration()

@@ -5,80 +5,58 @@
 <h1 align="center">Equinox</h1>
 
 <p align="center">
-  <strong>Native macOS System-Wide Audio Equalizer &amp; Real-Time DSP Engine</strong>
+  <strong>System-Wide Audio Equalizer &amp; 3D Spatial Sound for macOS</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/tonywei92/equinox-dsp/releases/latest">
+    <img src="https://img.shields.io/badge/Download-Latest%20Release-FF5A1F?style=for-the-badge&logo=apple&logoColor=white" alt="Download Latest Release" />
+  </a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14.2%2B-000000?logo=apple&logoColor=white" alt="macOS 14.2+" />
-  <img src="https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white" alt="Swift 6" />
+  <img src="https://img.shields.io/badge/No%20Virtual%20Drivers-Required-34C759" alt="Driver-Free" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue.svg" alt="GPL-3.0 License" />
-  <img src="https://img.shields.io/badge/Driver--Free-Core%20Audio%20Process%20Taps-34C759" alt="Driver-Free" />
 </p>
 
 ---
 
-**Equinox** is a lightweight, menu bar-first macOS audio equalizer that processes system-wide audio in real time with minimal latency—**without installing any virtual audio drivers or kernel extensions**.
+**Equinox** brings studio-grade equalization, audio enhancements, and 3D environmental acoustics to every app on your Mac—right from your menu bar. No virtual audio drivers, no admin passwords, and your Mac's volume keys keep working just like normal.
 
-Built natively with **Swift**, **SwiftUI**, **Core Audio Process Taps**, and **Accelerate (`vDSP`)**.
+## Download & Install
 
-## Features
+1. Download **`Equinox-v1.0.0-macOS.zip`** from the **[Latest Release](https://github.com/tonywei92/equinox-dsp/releases/latest)**.
+2. Unzip it and drag **Equinox.app** into your **Applications** folder.
+3. Open **Equinox**. When macOS asks for **Screen & System Audio Recording** permission, click **Allow** (Equinox uses this solely to process system audio—it never records or transmits anything).
+4. Click the equalizer icon in your **menu bar** to shape your sound.
 
-- **Driver-Free System-Wide Audio**: Uses macOS Core Audio Process Taps (`CATapMutedWhenTapped`) + a private `AudioAggregateDevice`. Hardware volume keys keep working, and if Equinox quits or crashes, macOS immediately restores normal audio output.
-- **10-Band Graphic Equalizer**: Precision RBJ Direct Form II Transposed biquad filters at `31, 62, 125, 250, 500, 1k, 2k, 4k, 8k, 16k Hz` (`-12 dB` to `+12 dB`), master preamp, click-free bypass crossfade, and per-sample parameter smoothing.
-- **8 Real DSP Sound Effects**:
-  - **Bass Boost**: 80 Hz low-shelf + gentle harmonic saturation.
-  - **Virtual Surround**: Haas delay + complementary stereo all-pass spatializer.
-  - **Stereo Width**: Mid/Side stereo image control (`0%` mono to `200%` wide).
-  - **Loudness**: Fletcher-Munson contour for low-volume listening.
-  - **Clarity**: Vocal presence (`3.5 kHz`) and high-frequency air (`10 kHz`).
-  - **Compressor**: Stereo-linked feed-forward dynamic range compressor.
-  - **Limiter**: Brickwall peak limiter (`-0.3 dBFS` ceiling) to prevent digital clipping.
-  - **Crossfeed**: BS2B-inspired low-passed contralateral feed for natural headphone imaging.
-- **19 Built-In Presets + Custom User Presets**: Includes Flat, Bass Boost, Deep Bass, Vocal, Podcast, Speech Clarity, Treble Boost, Classical, Jazz, Rock, Pop, Electronic, Hip-Hop, Acoustic, R&B, Gaming, Movie, Night Mode, and Headphone Optimization. Create, rename, duplicate, delete, import, and export custom presets as JSON.
-- **Menu Bar-First & System Settings UI**: Instant fade-in/out menu bar popover with live `vDSP` FFT spectrum visualization, plus a native macOS System Settings-style full window.
-- **Resilient Lifecycle**: Automatically adapts to output device switching (speakers, AirPods, DACs), sample rate changes, and macOS sleep/wake cycles.
+> **Note:** Because Equinox is currently self-signed, if macOS shows an "unidentified developer" warning on first open, right-click **Equinox.app** → **Open** → **Open**.
 
-## Architecture
+## What You Get
 
-```text
-Sources/
-├── EquinoxDSP/      # Pure, UI-free, zero-allocation real-time stereo DSP engine
-├── EquinoxAudio/    # Core Audio Process Tap, private Aggregate Device & lifecycle monitor
-├── EquinoxCore/     # 19 built-in presets, user preset CRUD, versioned JSON persistence
-└── EquinoxApp/      # Native macOS menu bar popover + System Settings-style window
-Tests/
-├── EquinoxDSPTests/ # Automated frequency response, gain, limiter & effect unit tests
-└── EquinoxCoreTests/# Preset immutability, CRUD, persistence & import/export tests
-website/             # Interactive 3D React Three Fiber landing page (GitHub Pages)
-```
+- **Menu Bar Control Panel**: Instant fade-in/out popover with live spectrum visualization, master toggle, system volume slider, quick preset switching, sound effects, and 3D Spatial controls.
+- **10-Band Graphic Equalizer**: Fine-tune `31 Hz` to `16 kHz` (`±12 dB`) with a smooth interactive curve, master preamp, and instant bypass.
+- **19 Built-In Presets + Your Own**: Switch between Flat, Bass Boost, Deep Bass, Vocal, Podcast, Speech Clarity, Treble Boost, Classical, Jazz, Rock, Pop, Electronic, Hip-Hop, Acoustic, R&B, Gaming, Movie, Night Mode, and Headphone Optimization—or save, rename, import, and export your own custom presets.
+- **8 Sound Effects**: Bass Boost, Virtual Surround, Stereo Width, Loudness, Clarity, Compressor, Limiter (prevents clipping/distortion), and Crossfeed (natural speaker-like listening on headphones).
+- **3D Spatial Audio (20 Environments)**: Experience your music inside a Cathedral, Concert Hall, Studio, Living Room, Stadium, Cave, Underwater, Space, and 12 more acoustic environments—plus custom Impulse Response (`.wav`/`.aif`) support and Binaural 3D headphone spatialization.
+- **Built-In Update Checker**: Check for new releases directly in **Settings → Updates**.
 
-## Requirements & Permissions
+## Requirements
 
 - **macOS 14.2 (Sonoma)** or newer (Apple Silicon & Intel).
-- **System Audio Recording Permission**: On first launch, grant **Screen & System Audio Recording** permission when prompted (`System Settings → Privacy & Security → Screen & System Audio Recording`).
-- **Known Limitations**: DRM-protected media streams (such as certain FairPlay video players) may opt out of Core Audio Process Taps by macOS design.
+- Some DRM-protected video streams may opt out of system audio processing by macOS design.
 
-## Build, Test & Run
+## Uninstall
 
-```bash
-# Run automated DSP and Preset unit tests
-swift test
-
-# Build the signed macOS .app bundle with custom AppIcon.icns
-chmod +x Scripts/build-app.sh
-./Scripts/build-app.sh
-
-# Launch Equinox
-open build/Equinox.app
-```
-
-## Uninstallation
-
-Equinox installs zero kernel extensions or HAL drivers:
 1. Quit Equinox from the menu bar.
-2. Delete `Equinox.app`.
-3. Optionally remove `~/Library/Application Support/Equinox`.
+2. Delete **Equinox.app** from your Applications folder.
+3. *(Optional)* Delete `~/Library/Application Support/Equinox` to remove saved presets.
+
+## For Developers
+
+Looking to build from source, explore the real-time DSP architecture, or contribute? See **[DEVELOPMENT.md](DEVELOPMENT.md)**.
 
 ## License
 
-Equinox is licensed under the **GNU General Public License v3.0 (GPL-3.0)**—see [LICENSE](LICENSE) for details. Derivative works and modifications must also be shared under GPL-3.0.
+Equinox is open source under the **GNU General Public License v3.0 (GPL-3.0)**—see [LICENSE](LICENSE).
