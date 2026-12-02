@@ -186,7 +186,7 @@ body {
   width: 100%;
   border-radius: 999px;
   background: linear-gradient(180deg, #FF5A1F, #2DD4BF);
-  transition: height 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: height 1.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .eq-knob {
@@ -198,7 +198,7 @@ body {
   border-radius: 4px;
   background: #F2F0EB;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
-  transition: bottom 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: bottom 1.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .eq-hz {

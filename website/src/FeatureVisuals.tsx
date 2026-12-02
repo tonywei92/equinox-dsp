@@ -1,33 +1,34 @@
 import React, { useEffect, useState } from 'react'
 
 const BANDS = ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k']
-const BASE_LEVELS = [74, 84, 62, 44, 38, 52, 68, 80, 70, 58]
+const PRESET_CURVES: { name: string; levels: number[] }[] = [
+  { name: 'Electronic', levels: [78, 74, 58, 42, 38, 52, 62, 72, 80, 84] },
+  { name: 'Bass Boost', levels: [88, 84, 70, 58, 48, 48, 50, 54, 54, 50] },
+  { name: 'Vocal', levels: [38, 42, 48, 58, 72, 82, 78, 66, 54, 46] },
+  { name: 'Rock', levels: [74, 68, 58, 46, 40, 48, 62, 72, 76, 70] },
+  { name: 'Movie', levels: [76, 70, 58, 50, 58, 66, 70, 66, 60, 56] }
+]
 
 /** Sleek live-animated 10-band EQ visual for the Hero stage */
 export function HeroEQVisual() {
-  const [levels, setLevels] = useState<number[]>(BASE_LEVELS)
+  const [idx, setIdx] = useState(0)
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let tick = 0
     const id = window.setInterval(() => {
-      tick += 0.35
-      setLevels(
-        BASE_LEVELS.map((base, i) => {
-          const beat = Math.sin(tick * 1.4 + i * 0.7) * 18 + Math.cos(tick * 2.3 - i * 0.5) * 11
-          return Math.max(14, Math.min(96, Math.round(base + beat)))
-        })
-      )
-    }, 160)
+      setIdx((prev) => (prev + 1) % PRESET_CURVES.length)
+    }, 2400)
     return () => window.clearInterval(id)
   }, [])
+
+  const current = PRESET_CURVES[idx]
 
   return (
     <div className="hero-eq-console" aria-hidden="true">
       <div className="hero-eq-head">
         <span className="eq-dot" />
-        <span className="eq-label">10-Band Graphic EQ</span>
-        <span className="eq-badge">48 kHz · Real-Time</span>
+        <span className="eq-label">10-Band EQ</span>
+        <span className="eq-badge">{current.name}</span>
       </div>
       <div className="hero-eq-bars">
         {BANDS.map((hz, i) => (
@@ -35,11 +36,11 @@ export function HeroEQVisual() {
             <div className="eq-track">
               <div
                 className="eq-fill"
-                style={{ height: `${levels[i]}%` }}
+                style={{ height: `${current.levels[i]}%` }}
               />
               <div
                 className="eq-knob"
-                style={{ bottom: `calc(${levels[i]}% - 6px)` }}
+                style={{ bottom: `calc(${current.levels[i]}% - 6px)` }}
               />
             </div>
             <span className="eq-hz">{hz}</span>
