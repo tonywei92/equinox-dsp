@@ -9,8 +9,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var mainWindow: NSWindow?
     private var globalClickMonitor: Any?
     private var isClosingPopover = false
+    private var forceQuitRequested = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        setupMainMenu()
         setupMenuBar()
 
         if !appState.store.startMinimized {
@@ -18,6 +20,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             NSApp.setActivationPolicy(.accessory)
         }
+    }
+
+    private func setupMainMenu() {
+        let mainMenu = NSMenu()
+        let appMenuItem = NSMenuItem()
+        mainMenu.addItem(appMenuItem)
+
+        let appMenu = NSMenu()
+        appMenu.addItem(NSMenuItem(title: "About Equinox", action: #selector(openAboutFromMenu), keyEquivalent: ""))
+        appMenu.addItem(NSMenuItem.separator())
+        appMenu.addItem(NSMenuItem(title: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
+        appMenu.addItem(NSMenuItem(title: "Quit Equinox", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        appMenuItem.submenu = appMenu
+
+        NSApp.mainMenu = mainMenu
+    }
+
+    @objc private func openAboutFromMenu() {
+        appState.selectedMainTab = "About"
+        openMainWindow()
     }
 
     private func setupMenuBar() {
@@ -42,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self?.openMainWindow()
                 },
                 onQuit: { [weak self] in
+                    self?.forceQuitRequested = true
                     self?.appState.engine.stop()
                     NSApp.terminate(nil)
                 }
@@ -66,6 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             closePopover()
         } else {
             NSApp.activate(ignoringOtherApps: true)
+            appState.beginMetering()
             pop.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             if let popWindow = pop.contentViewController?.view.window {
                 popWindow.alphaValue = 0.0
@@ -120,6 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func openMainWindow() {
         NSApp.setActivationPolicy(.regular)
+        appState.beginMetering()
         if let win = mainWindow {
             win.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
@@ -141,6 +166,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if forceQuitRequested || mainWindow?.isVisible != true {
+            return .terminateNow
+        }
+
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = "Quit Equinox?"
+        alert.informativeText = "Closing the window keeps Equinox running in your menu bar so your EQ and sound effects stay active. Quitting completely will stop audio processing."
+        alert.addButton(withTitle: "Close Window")
+        alert.addButton(withTitle: "Quit Completely")
+        alert.addButton(withTitle: "Cancel")
+
+        let response = alert.runModal()
+        switch response {
+        case .alertFirstButtonReturn:
+            mainWindow?.close()
+            return .terminateCancel
+        case .alertSecondButtonReturn:
+            return .terminateNow
+        default:
+            return .terminateCancel
+        }
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         appState.engine.stop()
     }
@@ -149,6 +199,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate: NSPopoverDelegate {
     func popoverDidClose(_ notification: Notification) {
         removeGlobalClickMonitor()
+        if mainWindow?.isVisible != true {
+            appState.forceStopMetering()
+        }
     }
 }
 
@@ -156,6 +209,9 @@ extension AppDelegate: NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         // Return to menu-bar-only accessory mode when main window is closed
         NSApp.setActivationPolicy(.accessory)
+        if popover?.isShown != true {
+            appState.forceStopMetering()
+        }
     }
 }
 

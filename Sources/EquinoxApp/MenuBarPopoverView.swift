@@ -237,7 +237,7 @@ struct MenuBarPopoverView: View {
             // Compact interactive EQ Curve + Live Spectrum
             EQCurveView(
                 parameters: appState.store.activeParameters,
-                spectrumBands: appState.spectrumBands,
+                spectrum: appState.spectrum,
                 compact: true,
                 onBandChange: { index, gain in
                     appState.setBandGain(index: index, value: gain)

@@ -7,6 +7,7 @@ import os
 public final class DSPChain: @unchecked Sendable {
     public private(set) var sampleRate: Double
     public let metering = MeteringBuffer()
+    public var meteringEnabled: Bool = false
 
     // Lock-free-to-audio-thread parameter staging using os_unfair_lock_trylock.
     private var paramLock = os_unfair_lock_s()
@@ -393,7 +394,9 @@ public final class DSPChain: @unchecked Sendable {
             right[i] = Float(max(-1.0, min(1.0, outR.isFinite ? outR : 0.0)))
         }
 
-        metering.push(left: left, right: right, frameCount: frameCount)
+        if meteringEnabled {
+            metering.push(left: left, right: right, frameCount: frameCount)
+        }
     }
 
     /// Process interleaved stereo Float32 buffer in-place (strictly zero allocations).

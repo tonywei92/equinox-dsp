@@ -7,17 +7,43 @@ import EquinoxDSP
 import EquinoxAudio
 import EquinoxCore
 
+/// Lock-free callback hub for 60fps GPU CALayer spectrum bars (zero SwiftUI @Published overhead).
+@MainActor
+public final class SpectrumModel {
+    public var bands: [Float] = Array(repeating: 0, count: EQConstants.bandCount)
+    private var listeners: [UUID: ([Float]) -> Void] = [:]
+
+    public init() {}
+
+    public func registerListener(id: UUID, handler: @escaping ([Float]) -> Void) {
+        listeners[id] = handler
+        handler(bands)
+    }
+
+    public func unregisterListener(id: UUID) {
+        listeners.removeValue(forKey: id)
+    }
+
+    public func publish(_ next: [Float]) {
+        bands = next
+        for handler in listeners.values {
+            handler(next)
+        }
+    }
+}
+
 @MainActor
 public final class AppState: ObservableObject {
     public let engine: SystemAudioEngine
     public let store: PresetStore
     public let updater: UpdateChecker
+    public let spectrum = SpectrumModel()
 
-    @Published public var spectrumBands: [Float] = Array(repeating: 0, count: EQConstants.bandCount)
-    @Published public var peakLeft: Float = 0
-    @Published public var peakRight: Float = 0
     @Published public var launchAtLogin: Bool = false
     @Published public var selectedMainTab: String = "Equalizer"
+
+    private var lastPeakL: Float = 0
+    private var lastPeakR: Float = 0
 
     private var cancellables = Set<AnyCancellable>()
     private var meterTimer: Timer?
@@ -129,22 +155,27 @@ public final class AppState: ObservableObject {
 
     public func beginMetering() {
         activeMeterSubscribers += 1
+        engine.isMeteringActive = true
         guard meterTimer == nil else { return }
-        // 15 Hz is smooth for spectrum visualization while keeping UI CPU minimal
-        meterTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 15.0, repeats: true) { [weak self] _ in
+        // 60 Hz buttery-smooth spectrum updates (isolated to SpectrumBarsLayer only)
+        meterTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 let (l, r) = self.engine.dspChain.metering.readPeaks()
-                // Skip SwiftUI state updates when silent and already zeroed
-                if l < 1e-5 && r < 1e-5 && self.peakLeft < 1e-5 && self.peakRight < 1e-5 {
+                if l < 1e-5 && r < 1e-5 && self.lastPeakL < 1e-5 && self.lastPeakR < 1e-5 {
                     return
                 }
-                self.peakLeft = l
-                self.peakRight = r
+                self.lastPeakL = l
+                self.lastPeakR = r
                 let raw = self.engine.dspChain.metering.computeSpectrumBands(sampleRate: self.engine.dspChain.sampleRate)
+                var next = self.spectrum.bands
                 for i in 0..<EQConstants.bandCount {
-                    self.spectrumBands[i] = self.spectrumBands[i] * 0.5 + raw[i] * 0.5
+                    let target = raw[i]
+                    // Fast attack, silky smooth 60fps decay
+                    let coeff: Float = target > next[i] ? 0.45 : 0.16
+                    next[i] = next[i] + (target - next[i]) * coeff
                 }
+                self.spectrum.publish(next)
             }
         }
     }
@@ -154,6 +185,14 @@ public final class AppState: ObservableObject {
         if activeMeterSubscribers == 0 {
             meterTimer?.invalidate()
             meterTimer = nil
+            engine.isMeteringActive = false
         }
+    }
+
+    public func forceStopMetering() {
+        activeMeterSubscribers = 0
+        meterTimer?.invalidate()
+        meterTimer = nil
+        engine.isMeteringActive = false
     }
 }

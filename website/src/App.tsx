@@ -48,7 +48,7 @@ const MARQUEE_ITEMS = [
 
 export default function App() {
   const [scrollProgress, setScrollProgress] = useState(0)
-  const [latestVersion, setLatestVersion] = useState('v1.0.1')
+  const [latestVersion, setLatestVersion] = useState('v1.0.2')
   const rootRef = useRef<HTMLDivElement>(null)
   const progressRef = useRef<HTMLDivElement>(null)
   const trackWrapRef = useRef<HTMLDivElement>(null)

@@ -31,6 +31,10 @@ public enum AudioEngineStatus: Equatable, Sendable {
 @MainActor
 public final class SystemAudioEngine: ObservableObject {
     public let dspChain: DSPChain
+    public var isMeteringActive: Bool {
+        get { dspChain.meteringEnabled }
+        set { dspChain.meteringEnabled = newValue }
+    }
 
     @Published public private(set) var status: AudioEngineStatus = .stopped
     @Published public private(set) var outputDevices: [AudioDeviceInfo] = []
@@ -205,7 +209,17 @@ public final class SystemAudioEngine: ObservableObject {
         }
         self.aggregateDeviceID = newAggID
 
-        // 3. Configure DSP sample rate to match the aggregate/output device.
+        // 3. Configure DSP sample rate & comfortable 512-frame buffer (~10.6ms) to minimize CPU wakeups.
+        var bufferFrames: UInt32 = 512
+        var bufAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyBufferFrameSize,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        if AudioObjectHasProperty(newAggID, &bufAddr) {
+            AudioObjectSetPropertyData(newAggID, &bufAddr, 0, nil, UInt32(MemoryLayout<UInt32>.size), &bufferFrames)
+        }
+
         let activeRate = CoreAudioSystem.nominalSampleRate(for: newAggID) ?? outputDevice.sampleRate
         dspChain.reconfigureForSampleRate(activeRate)
 

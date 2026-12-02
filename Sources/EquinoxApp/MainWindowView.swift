@@ -252,7 +252,7 @@ struct MainWindowView: View {
             Section("Frequency Response") {
                 EQCurveView(
                     parameters: appState.store.activeParameters,
-                    spectrumBands: appState.spectrumBands,
+                    spectrum: appState.spectrum,
                     compact: false,
                     onBandChange: { idx, gain in
                         appState.setBandGain(index: idx, value: gain)

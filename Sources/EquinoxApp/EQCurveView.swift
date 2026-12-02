@@ -1,10 +1,114 @@
 import SwiftUI
+import AppKit
+import QuartzCore
 import EquinoxDSP
 
-/// Interactive 10-band EQ frequency response curve with live spectrum visualizer.
+/// Ultra-lightweight GPU-composited 60fps spectrum bars using raw CoreAnimation CALayers.
+/// Zero SwiftUI diffing, zero Canvas/CGContext tessellation — just 10 GPU-scaled CALayers.
+private final class HardwareSpectrumNSView: NSView {
+    private var barLayers: [CALayer] = []
+    private var lastBounds: CGRect = .zero
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        layer?.masksToBounds = true
+        setupBars()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        wantsLayer = true
+        setupBars()
+    }
+
+    private func setupBars() {
+        guard let root = layer else { return }
+        let accent = NSColor.controlAccentColor.withAlphaComponent(0.26).cgColor
+        for _ in 0..<EQConstants.bandCount {
+            let bar = CALayer()
+            bar.backgroundColor = accent
+            bar.cornerRadius = 3
+            bar.anchorPoint = CGPoint(x: 0.5, y: 0.0) // Grow upward from bottom
+            bar.actions = ["bounds": NSNull(), "position": NSNull(), "transform": NSNull()]
+            root.addSublayer(bar)
+            barLayers.append(bar)
+        }
+    }
+
+    override func layout() {
+        super.layout()
+        guard bounds != lastBounds, bounds.width > 0, bounds.height > 0 else { return }
+        lastBounds = bounds
+        let barWidth = max(4, (bounds.width / CGFloat(EQConstants.bandCount)) * 0.42)
+        let maxH = max(4, bounds.height - 12)
+        let logMin = log10(20.0)
+        let logMax = log10(20000.0)
+
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for i in 0..<barLayers.count {
+            let freq = EQConstants.bandFrequencies[i]
+            let t = (log10(freq) - logMin) / (logMax - logMin)
+            let x = CGFloat(t) * bounds.width
+            barLayers[i].bounds = CGRect(x: 0, y: 0, width: barWidth, height: maxH)
+            barLayers[i].position = CGPoint(x: x, y: 4)
+            barLayers[i].transform = CATransform3DMakeScale(1, 0.02, 1)
+        }
+        CATransaction.commit()
+    }
+
+    func update(bands: [Float]) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for i in 0..<min(bands.count, barLayers.count) {
+            let scaleY = max(0.02, min(1.0, CGFloat(bands[i])))
+            barLayers[i].transform = CATransform3DMakeScale(1, scaleY, 1)
+        }
+        CATransaction.commit()
+    }
+}
+
+private struct SpectrumBarsLayer: NSViewRepresentable {
+    let spectrum: SpectrumModel
+
+    func makeNSView(context: Context) -> HardwareSpectrumNSView {
+        let view = HardwareSpectrumNSView()
+        let id = UUID()
+        context.coordinator.id = id
+        spectrum.registerListener(id: id) { [weak view] bands in
+            view?.update(bands: bands)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: HardwareSpectrumNSView, context: Context) {}
+
+    static func dismantleNSView(_ nsView: HardwareSpectrumNSView, coordinator: Coordinator) {
+        coordinator.onDismantle?()
+    }
+
+    func makeCoordinator() -> Coordinator {
+        let coord = Coordinator()
+        let model = spectrum
+        coord.onDismantle = { [weak model, weak coord] in
+            if let id = coord?.id {
+                model?.unregisterListener(id: id)
+            }
+        }
+        return coord
+    }
+
+    final class Coordinator {
+        var id: UUID?
+        var onDismantle: (() -> Void)?
+    }
+}
+
+/// Interactive 10-band EQ frequency response curve with isolated live spectrum visualizer.
 struct EQCurveView: View {
     let parameters: DSPParameters
-    let spectrumBands: [Float]
+    let spectrum: SpectrumModel
     let compact: Bool
     var onBandChange: ((Int, Float) -> Void)?
 
@@ -33,7 +137,10 @@ struct EQCurveView: View {
                             .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
                     )
 
-                // Horizontal dB grid lines (-12, -6, 0, +6, +12)
+                // Isolated live spectrum bars (only this layer redraws at 15 Hz)
+                SpectrumBarsLayer(spectrum: spectrum)
+
+                // Static grid + mathematical EQ curve (only redraws when EQ parameters change)
                 Canvas { context, size in
                     let dbLines: [Double] = [-12, -6, 0, 6, 12]
                     for db in dbLines {
@@ -49,24 +156,8 @@ struct EQCurveView: View {
                         )
                     }
 
-                    // Live spectrum bars behind the curve
-                    let barWidth = max(4, (size.width / CGFloat(EQConstants.bandCount)) * 0.42)
-                    for i in 0..<min(spectrumBands.count, EQConstants.bandCount) {
-                        let x = xPosition(forFrequency: EQConstants.bandFrequencies[i], width: size.width)
-                        let level = CGFloat(min(max(spectrumBands[i], 0), 1))
-                        let barH = level * (size.height - 12)
-                        let rect = CGRect(
-                            x: x - barWidth / 2,
-                            y: size.height - barH - 4,
-                            width: barWidth,
-                            height: max(2, barH)
-                        )
-                        let barPath = Path(roundedRect: rect, cornerRadius: 3)
-                        context.fill(barPath, with: .color(Color.accentColor.opacity(0.18)))
-                    }
-
                     // Smooth mathematical EQ frequency response curve
-                    let samples = 96
+                    let samples = 64
                     var curvePath = Path()
                     var fillPath = Path()
                     let zeroY = yPosition(forDB: 0, height: size.height)
