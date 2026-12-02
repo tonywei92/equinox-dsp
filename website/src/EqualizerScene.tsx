@@ -1,6 +1,5 @@
 import { useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Float, RoundedBox, Sparkles, Environment, MeshTransmissionMaterial } from '@react-three/drei'
 import * as THREE from 'three'
 
 export interface PresetCurve {
@@ -47,53 +46,59 @@ function CameraChoreographer({ scrollProgress }: { scrollProgress: number }) {
 
   useFrame((state, delta) => {
     const p = Math.max(0, Math.min(1, scrollProgress))
-    const mx = state.pointer.x * 0.45
-    const my = state.pointer.y * 0.28
+    const mx = state.pointer.x * 0.35
+    const my = state.pointer.y * 0.2
 
     if (p < 0.45) {
-      // Act 1 -> Act 2: Sweeping orbital dive from front EQ console into 3D Spatial Chamber
       const t = p / 0.45
       const ease = t * t * (3 - 2 * t)
       targetPos.set(
-        THREE.MathUtils.lerp(0, 4.6, ease) + mx,
-        THREE.MathUtils.lerp(1.1, 2.4, ease) + my,
-        THREE.MathUtils.lerp(8.4, 5.2, ease)
+        THREE.MathUtils.lerp(0, 4.2, ease) + mx,
+        THREE.MathUtils.lerp(0.9, 2.1, ease) + my,
+        THREE.MathUtils.lerp(8.2, 5.4, ease)
       )
-      targetLook.set(
-        THREE.MathUtils.lerp(0, -0.4, ease),
-        THREE.MathUtils.lerp(0.1, 0.35, ease),
-        0
-      )
+      targetLook.set(THREE.MathUtils.lerp(0, -0.3, ease), THREE.MathUtils.lerp(0.1, 0.25, ease), 0)
     } else {
-      // Act 2 -> Act 3: Dramatic pull-up into overhead architectural studio view
       const t = (p - 0.45) / 0.55
       const ease = t * t * (3 - 2 * t)
       targetPos.set(
-        THREE.MathUtils.lerp(4.6, -3.4, ease) + mx,
-        THREE.MathUtils.lerp(2.4, 4.8, ease) + my,
-        THREE.MathUtils.lerp(5.2, 7.6, ease)
+        THREE.MathUtils.lerp(4.2, -3.2, ease) + mx,
+        THREE.MathUtils.lerp(2.1, 4.4, ease) + my,
+        THREE.MathUtils.lerp(5.4, 7.6, ease)
       )
-      targetLook.set(
-        THREE.MathUtils.lerp(-0.4, 0, ease),
-        THREE.MathUtils.lerp(0.35, -0.4, ease),
-        0
-      )
+      targetLook.set(THREE.MathUtils.lerp(-0.3, 0, ease), THREE.MathUtils.lerp(0.25, -0.3, ease), 0)
     }
 
-    camera.position.lerp(targetPos, Math.min(1, delta * 3.8))
+    camera.position.lerp(targetPos, Math.min(1, delta * 4.5))
     camera.lookAt(targetLook)
   })
 
   return null
 }
 
-function AcousticStage({ preset, spatial, scrollProgress }: SceneProps) {
+function StylizedAcousticRig({ preset, spatial, scrollProgress }: SceneProps) {
   const rigRef = useRef<THREE.Group>(null)
   const chamberRef = useRef<THREE.Mesh>(null)
-  const ringRefs = useRef<(THREE.Mesh | null)[]>([])
   const barRefs = useRef<(THREE.Mesh | null)[]>([])
-  const capRefs = useRef<(THREE.Mesh | null)[]>([])
-  const currentHeights = useRef<number[]>(new Array(10).fill(1.4))
+  const nodeRefs = useRef<(THREE.Mesh | null)[]>([])
+  const ringRefs = useRef<(THREE.Mesh | null)[]>([])
+  const currentHeights = useRef<number[]>(new Array(10).fill(1.2))
+
+  // Reusable lightweight geometries (zero per-frame allocations)
+  const pillarGeo = useMemo(() => new THREE.CylinderGeometry(0.065, 0.065, 1, 12), [])
+  const nodeGeo = useMemo(() => new THREE.OctahedronGeometry(0.14, 0), [])
+  const ringGeo = useMemo(() => new THREE.RingGeometry(0.97, 1.0, 48), [])
+  const chamberGeo = useMemo(() => new THREE.IcosahedronGeometry(1.5, 1), [])
+
+  // Dynamic glowing oscilloscope wave line connecting all 10 bands
+  const { lineObj, linePositions } = useMemo(() => {
+    const segs = 40
+    const positions = new Float32Array((segs + 1) * 3)
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    const mat = new THREE.LineBasicMaterial({ color: preset.color, transparent: true, opacity: 0.9 })
+    return { lineObj: new THREE.Line(geo, mat), linePositions: positions }
+  }, [])
 
   const activeColor = useMemo(() => new THREE.Color(preset.color), [preset.color])
   const spatialColor = useMemo(() => new THREE.Color(spatial.color), [spatial.color])
@@ -103,150 +108,138 @@ function AcousticStage({ preset, spatial, scrollProgress }: SceneProps) {
     const inSpatialAct = Math.max(0, Math.min(1, (scrollProgress - 0.18) / 0.32))
 
     if (rigRef.current) {
-      rigRef.current.rotation.y = Math.sin(t * 0.25) * 0.12
+      rigRef.current.rotation.y = Math.sin(t * 0.22) * 0.12
     }
 
-    // Animate 10 EQ faders
+    // Update 10 sleek frequency pillars + floating diamond nodes
     for (let i = 0; i < 10; i++) {
       const db = preset.bands[i] ?? 0
-      const wave = Math.sin(t * (2.4 + i * 0.22) + i * 0.65) * 0.22 + Math.cos(t * 1.5 + i) * 0.08
-      const targetH = Math.max(0.32, 1.5 + (db / 12.0) * 1.45 + wave)
-      currentHeights.current[i] = THREE.MathUtils.lerp(currentHeights.current[i], targetH, Math.min(1, delta * 7.0))
+      const pulse = Math.sin(t * (2.2 + i * 0.2) + i * 0.7) * 0.2 + Math.cos(t * 1.4 + i) * 0.07
+      const targetH = Math.max(0.25, 1.35 + (db / 12.0) * 1.35 + pulse)
+      currentHeights.current[i] = THREE.MathUtils.lerp(currentHeights.current[i], targetH, Math.min(1, delta * 7.5))
 
       const h = currentHeights.current[i]
       const bar = barRefs.current[i]
-      const cap = capRefs.current[i]
+      const node = nodeRefs.current[i]
       if (bar) {
         bar.scale.y = h
         bar.position.y = -1.2 + h * 0.5
       }
-      if (cap) {
-        cap.position.y = -1.2 + h + 0.12
+      if (node) {
+        node.position.y = -1.2 + h + 0.22
+        node.rotation.y = t * 1.2 + i * 0.4
       }
     }
 
-    // Morph 3D Geodesic Spatial Chamber
+    // Smoothly interpolate glowing 3D frequency ribbon across the 10 bands
+    const segs = 40
+    for (let s = 0; s <= segs; s++) {
+      const u = s / segs
+      const bandPos = u * 9
+      const b0 = Math.min(9, Math.floor(bandPos))
+      const b1 = Math.min(9, b0 + 1)
+      const frac = bandPos - b0
+      const smoothFrac = frac * frac * (3 - 2 * frac)
+      const hInterp = THREE.MathUtils.lerp(currentHeights.current[b0], currentHeights.current[b1], smoothFrac)
+      linePositions[s * 3] = (u * 9 - 4.5) * 0.78
+      linePositions[s * 3 + 1] = -1.2 + hInterp + 0.22
+      linePositions[s * 3 + 2] = 0
+    }
+    lineObj.geometry.attributes.position.needsUpdate = true
+    ;(lineObj.material as THREE.LineBasicMaterial).color.lerp(activeColor, Math.min(1, delta * 5))
+
+    // Lightweight geodesic spatial chamber
     if (chamberRef.current) {
-      const targetScale = (0.85 + spatial.size * 2.1) * (0.4 + inSpatialAct * 0.75)
+      const targetScale = (0.85 + spatial.size * 1.9) * (0.45 + inSpatialAct * 0.7)
       chamberRef.current.scale.setScalar(
-        THREE.MathUtils.lerp(chamberRef.current.scale.x, targetScale, Math.min(1, delta * 3.2))
+        THREE.MathUtils.lerp(chamberRef.current.scale.x, targetScale, Math.min(1, delta * 3.5))
       )
-      chamberRef.current.rotation.y = t * 0.14
-      chamberRef.current.rotation.x = Math.sin(t * 0.18) * 0.25
+      chamberRef.current.rotation.y = t * 0.12
+      chamberRef.current.rotation.x = Math.sin(t * 0.15) * 0.2
     }
 
-    // Expanding acoustic reverb rings
-    for (let r = 0; r < 4; r++) {
+    // 3 expanding acoustic reverb rings
+    for (let r = 0; r < 3; r++) {
       const ring = ringRefs.current[r]
       if (!ring) continue
-      const phase = ((t * 0.35 + r * 0.25) % 1)
-      const radius = 1.6 + phase * (3.6 * spatial.spread)
+      const phase = (t * 0.32 + r / 3) % 1
+      const radius = 1.4 + phase * (3.4 * spatial.spread)
       ring.scale.set(radius, radius, 1)
       const mat = ring.material as THREE.MeshBasicMaterial
-      mat.opacity = (1 - phase) * (0.14 + inSpatialAct * 0.35)
+      mat.opacity = (1 - phase) * (0.16 + inSpatialAct * 0.34)
     }
   })
 
   return (
     <group ref={rigRef}>
-      {/* Geodesic 3D Spatial Chamber Wireframe */}
-      <mesh ref={chamberRef} position={[0, 0.2, 0]}>
-        <icosahedronGeometry args={[1.4, 2]} />
+      {/* Geodesic 3D Spatial Wireframe */}
+      <mesh ref={chamberRef} geometry={chamberGeo} position={[0, 0.2, 0]}>
         <meshBasicMaterial color={spatialColor} wireframe transparent opacity={0.14} />
       </mesh>
 
       {/* Expanding Acoustic Reverb Rings */}
-      {[0, 1, 2, 3].map((r) => (
+      {[0, 1, 2].map((r) => (
         <mesh
           key={r}
           ref={(el) => {
             ringRefs.current[r] = el
           }}
+          geometry={ringGeo}
           rotation={[Math.PI / 2, 0, 0]}
-          position={[0, -1.35, 0]}
+          position={[0, -1.25, 0]}
         >
-          <ringGeometry args={[0.96, 1.0, 64]} />
-          <meshBasicMaterial color={spatialColor} transparent opacity={0.22} side={THREE.DoubleSide} />
+          <meshBasicMaterial color={spatialColor} transparent opacity={0.2} side={THREE.DoubleSide} />
         </mesh>
       ))}
 
-      <Float speed={1.2} rotationIntensity={0.05} floatIntensity={0.18}>
-        {/* Precision Anodized Chassis */}
-        <RoundedBox args={[8.8, 0.28, 2.3]} radius={0.12} smoothness={4} position={[0, -1.42, 0]}>
-          <meshStandardMaterial color="#0C0D12" metalness={0.9} roughness={0.2} />
-        </RoundedBox>
+      {/* Minimalist floating frequency baseline */}
+      <mesh position={[0, -1.22, 0]}>
+        <boxGeometry args={[7.4, 0.02, 0.02]} />
+        <meshBasicMaterial color="#F2F0EB" transparent opacity={0.22} />
+      </mesh>
 
-        {/* Analog VU Amber-Orange Signal Strip */}
-        <mesh position={[0, -1.42, 1.16]}>
-          <boxGeometry args={[8.1, 0.035, 0.02]} />
-          <meshStandardMaterial color={activeColor} emissive={activeColor} emissiveIntensity={3.2} toneMapped={false} />
-        </mesh>
+      {/* Live Glowing Frequency Wave Ribbon */}
+      <primitive object={lineObj} />
 
-        {/* 10 Crystal-Glass & Illuminated Faders */}
-        {Array.from({ length: 10 }, (_, i) => {
-          const x = (i - 4.5) * 0.8
-          return (
-            <group key={i} position={[x, 0, 0]}>
-              <RoundedBox args={[0.14, 3.2, 0.14]} radius={0.05} smoothness={3} position={[0, 0.35, -0.26]}>
-                <MeshTransmissionMaterial
-                  backside
-                  samples={4}
-                  thickness={0.35}
-                  roughness={0.15}
-                  chromaticAberration={0.04}
-                  color="#1E293B"
-                />
-              </RoundedBox>
-
-              <mesh
-                ref={(el) => {
-                  barRefs.current[i] = el
-                }}
-                position={[0, -0.5, 0]}
-              >
-                <boxGeometry args={[0.34, 1, 0.34]} />
-                <meshStandardMaterial
-                  color={activeColor}
-                  emissive={activeColor}
-                  emissiveIntensity={1.55}
-                  metalness={0.35}
-                  roughness={0.18}
-                  toneMapped={false}
-                />
-              </mesh>
-
-              <RoundedBox
-                ref={(el) => {
-                  capRefs.current[i] = el
-                }}
-                args={[0.5, 0.14, 0.5]}
-                radius={0.05}
-                smoothness={3}
-                position={[0, 0.4, 0]}
-              >
-                <meshStandardMaterial color="#F2F0EB" metalness={0.85} roughness={0.14} />
-              </RoundedBox>
-            </group>
-          )
-        })}
-      </Float>
+      {/* 10 Stylized Frequency Pillars + Floating Diamond Nodes */}
+      {Array.from({ length: 10 }, (_, i) => {
+        const x = (i - 4.5) * 0.78
+        return (
+          <group key={i} position={[x, 0, 0]}>
+            <mesh
+              ref={(el) => {
+                barRefs.current[i] = el
+              }}
+              geometry={pillarGeo}
+              position={[0, -0.5, 0]}
+            >
+              <meshBasicMaterial color={activeColor} transparent opacity={0.72} />
+            </mesh>
+            <mesh
+              ref={(el) => {
+                nodeRefs.current[i] = el
+              }}
+              geometry={nodeGeo}
+              position={[0, 0.3, 0]}
+            >
+              <meshBasicMaterial color="#F2F0EB" />
+            </mesh>
+          </group>
+        )
+      })}
     </group>
   )
 }
 
 export function EqualizerScene({ preset, spatial, scrollProgress }: SceneProps) {
   return (
-    <Canvas camera={{ position: [0, 1.1, 8.4], fov: 38 }} dpr={[1, 2]} gl={{ antialias: true, alpha: true }}>
-      <ambientLight intensity={0.35} />
-      <directionalLight position={[6, 9, 6]} intensity={1.5} color="#FFF7ED" />
-      <pointLight position={[-6, 3, 4]} intensity={2.2} color={preset.color} />
-      <pointLight position={[6, 2, -4]} intensity={2.0} color={spatial.color} />
-
+    <Canvas
+      camera={{ position: [0, 0.9, 8.2], fov: 38 }}
+      dpr={[1, 1.5]}
+      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+    >
       <CameraChoreographer scrollProgress={scrollProgress} />
-      <AcousticStage preset={preset} spatial={spatial} scrollProgress={scrollProgress} />
-
-      <Sparkles count={60} scale={[12, 6, 8]} size={1.8} speed={0.28} opacity={0.4} color="#F2F0EB" />
-      <Environment preset="studio" />
+      <StylizedAcousticRig preset={preset} spatial={spatial} scrollProgress={scrollProgress} />
     </Canvas>
   )
 }
