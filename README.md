@@ -22,28 +22,53 @@
 
 ---
 
-**Equinox** brings studio-grade equalization, audio enhancements, and 3D environmental acoustics to every app on your Mac—right from your menu bar. No virtual audio drivers, no admin passwords, and your Mac's volume keys keep working just like normal.
+**Equinox** brings studio-grade equalization, audio enhancements, and 3D environmental acoustics to every app on your Mac, right from your menu bar.
 
 <p align="center">
-  <img src="Resources/menu-preview.png" width="760" alt="Equinox macOS Menu Bar Equalizer" />
+  <img src="Resources/menu-preview.png" width="840" alt="Equinox v1.0.2 macOS Equalizer and Menu Bar Control Panel" />
 </p>
 
 ## Download & Install
 
-1. Download **`Equinox-v1.0.0-macOS.zip`** from the **[Latest Release](https://github.com/tonywei92/equinox-dsp/releases/latest)**.
-2. Unzip it and drag **Equinox.app** into your **Applications** folder.
-3. Open **Equinox**. When macOS asks for **Screen & System Audio Recording** permission, click **Allow** (Equinox uses this solely to process system audio—it never records or transmits anything).
-4. Click the equalizer icon in your **menu bar** to shape your sound.
+1. **Download** the latest **`Equinox-*-macOS.zip`** from **[Latest Release](https://github.com/tonywei92/equinox-dsp/releases/latest)**.
+2. **Unzip** it and drag **Equinox.app** into your **Applications** folder.
+3. **Open Equinox** once. macOS will show a **"Equinox" Not Opened** popup. Click **Done** (do not click *Move to Trash*).
+4. **Allow Equinox in System Settings**:
+   - Open **System Settings → Privacy & Security**.
+   - Scroll down to the **Security** section.
+   - Click **Open Anyway** next to *"Equinox" was blocked to protect your Mac.*
+   - Click **Open Anyway** again and confirm with Touch ID or your password. *(One-time setup.)*
+5. **Allow System Audio permission**: When prompted for **Screen & System Audio Recording**, click **Allow**. Equinox only uses this to process audio locally and never records or sends anything.
+6. **Start listening**: Click the equalizer icon in your **menu bar** to adjust your sound.
 
-> **Note:** Because Equinox is currently self-signed, if macOS shows an "unidentified developer" warning on first open, right-click **Equinox.app** → **Open** → **Open**.
+<p align="center">
+  <img src="Resources/privacy-open-anyway.png" width="760" alt="Allowing Equinox in macOS System Settings → Privacy & Security → Open Anyway" />
+</p>
+
+### Why does macOS ask for this?
+
+Equinox is free and open source, and it is signed locally instead of using a paid Apple Developer certificate ($99/year) and Apple notarization.
+
+Because of this, macOS Gatekeeper automatically blocks the app on first launch and asks you to allow it in **System Settings → Privacy & Security**. This does **not** mean Equinox is unsafe. The full source code is public under GPL-3.0, so you can review it or [build it from source](DEVELOPMENT.md#build-test--package) yourself.
+
+<details>
+<summary>Optional: Allow via Terminal instead</summary>
+
+After moving `Equinox.app` into `/Applications`, run:
+
+```bash
+xattr -cr /Applications/Equinox.app
+```
+
+</details>
 
 ## What You Get
 
 - **Menu Bar Control Panel**: Instant fade-in/out popover with live spectrum visualization, master toggle, system volume slider, quick preset switching, sound effects, and 3D Spatial controls.
 - **10-Band Graphic Equalizer**: Fine-tune `31 Hz` to `16 kHz` (`±12 dB`) with a smooth interactive curve, master preamp, and instant bypass.
-- **19 Built-In Presets + Your Own**: Switch between Flat, Bass Boost, Deep Bass, Vocal, Podcast, Speech Clarity, Treble Boost, Classical, Jazz, Rock, Pop, Electronic, Hip-Hop, Acoustic, R&B, Gaming, Movie, Night Mode, and Headphone Optimization—or save, rename, import, and export your own custom presets.
+- **19 Built-In Presets + Your Own**: Switch between Flat, Bass Boost, Deep Bass, Vocal, Podcast, Speech Clarity, Treble Boost, Classical, Jazz, Rock, Pop, Electronic, Hip-Hop, Acoustic, R&B, Gaming, Movie, Night Mode, and Headphone Optimization, or save, rename, import, and export your own custom presets.
 - **8 Sound Effects**: Bass Boost, Virtual Surround, Stereo Width, Loudness, Clarity, Compressor, Limiter (prevents clipping/distortion), and Crossfeed (natural speaker-like listening on headphones).
-- **3D Spatial Audio (20 Environments)**: Experience your music inside a Cathedral, Concert Hall, Studio, Living Room, Stadium, Cave, Underwater, Space, and 12 more acoustic environments—plus custom Impulse Response (`.wav`/`.aif`) support and Binaural 3D headphone spatialization.
+- **3D Spatial Audio (20 Environments)**: Experience your music inside a Cathedral, Concert Hall, Studio, Living Room, Stadium, Cave, Underwater, Space, and 12 more acoustic environments, plus custom Impulse Response (`.wav`/`.aif`) support and Binaural 3D headphone spatialization.
 - **Built-In Update Checker**: Check for new releases directly in **Settings → Updates**.
 
 ## Requirements
@@ -71,4 +96,4 @@ Looking to build from source, explore the real-time DSP architecture, or contrib
 
 ## License
 
-Equinox is open source under the **GNU General Public License v3.0 (GPL-3.0)**—see [LICENSE](LICENSE).
+Equinox is open source under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE).
