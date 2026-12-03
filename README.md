@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Resources/AppIcon.png" width="128" height="128" alt="Equinox App Icon" />
+  <img src="Resources/AppIcon.png?v=1.0.2" width="128" height="128" alt="Equinox App Icon" />
 </p>
 
 <h1 align="center">Equinox</h1>
@@ -25,7 +25,7 @@
 **Equinox** brings studio-grade equalization, audio enhancements, and 3D environmental acoustics to every app on your Mac, right from your menu bar.
 
 <p align="center">
-  <img src="Resources/menu-preview.png" width="840" alt="Equinox v1.0.2 macOS Equalizer and Menu Bar Control Panel" />
+  <img src="Resources/menu-preview.png?v=1.0.2" width="840" alt="Equinox v1.0.2 macOS Equalizer and Menu Bar Control Panel" />
 </p>
 
 ## Download & Install
@@ -42,7 +42,7 @@
 6. **Start listening**: Click the equalizer icon in your **menu bar** to adjust your sound.
 
 <p align="center">
-  <img src="Resources/privacy-open-anyway.png" width="760" alt="Allowing Equinox in macOS System Settings → Privacy & Security → Open Anyway" />
+  <img src="Resources/privacy-open-anyway.png?v=1.0.2" width="760" alt="Allowing Equinox in macOS System Settings → Privacy & Security → Open Anyway" />
 </p>
 
 ### Why does macOS ask for this?
